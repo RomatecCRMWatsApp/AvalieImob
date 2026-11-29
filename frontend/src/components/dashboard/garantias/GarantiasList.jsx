@@ -20,6 +20,7 @@ import EnviarAssinaturaModal from '../assinatura/EnviarAssinaturaModal';
 import {
   EmailModal, ShareModal, ReciboModal, TelegramModal, LinkEventosModal, PdfViewer, rotulo,
 } from './GarantiaModais';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const MODALIDADE_CONFIG = {
   sfh_fgts:             { label: 'SFH/FGTS',              color: 'bg-blue-100 text-blue-800' },
@@ -228,7 +229,7 @@ const GarantiasList = () => {
     if (!phone) return;
     try {
       const res = await garantiasAPI.enviarWhatsApp(g.id, phone.trim());
-      toast({ title: `Laudo enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
+      toast({ title: `Laudo enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
       load();
     } catch (e) {
       const detail = e.response?.data?.detail || '';

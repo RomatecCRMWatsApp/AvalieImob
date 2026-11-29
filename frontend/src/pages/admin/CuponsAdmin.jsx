@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/use-toast';
 import { cuponsAPI } from '../../lib/api';
 import { WhatsAppPreview } from '../../components/admin/WhatsAppPreview';
 import TrialsAdmin from './TrialsAdmin';
+import { viaWhatsapp, descricaoEnvio } from '../../lib/whatsappEnvio';
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtData = (v) => (v ? String(v).slice(0, 10).split('-').reverse().join('/') : '—');
@@ -128,8 +129,8 @@ const CuponsAdmin = ({ abaInicial = 'cupons' }) => {
         : await cuponsAPI.criar(payload);
       toast({ title: `Cupom ${salvo.codigo} ${editingId ? 'atualizado' : 'criado'}` });
       if (enviar && salvo.telefone_destinatario) {
-        await cuponsAPI.enviarWhatsApp(salvo.id, {});
-        toast({ title: 'WhatsApp enviado' });
+        const res = await cuponsAPI.enviarWhatsApp(salvo.id, {});
+        toast({ title: `WhatsApp enviado ${viaWhatsapp(res)}`, description: descricaoEnvio(res) });
       }
       setOpen(false); setForm(emptyForm()); setEditingId(null);
       load();
@@ -194,8 +195,8 @@ const CuponsAdmin = ({ abaInicial = 'cupons' }) => {
     if (!phone) return;
     setSendingId(c.id);
     try {
-      await cuponsAPI.enviarWhatsApp(c.id, { telefone: phone });
-      toast({ title: 'WhatsApp enviado', description: phone });
+      const res = await cuponsAPI.enviarWhatsApp(c.id, { telefone: phone });
+      toast({ title: `WhatsApp enviado ${viaWhatsapp(res)}`, description: descricaoEnvio(res, phone) });
       load();
     } catch (e) {
       toast({ title: 'Falha no envio', description: e.response?.data?.detail, variant: 'destructive' });

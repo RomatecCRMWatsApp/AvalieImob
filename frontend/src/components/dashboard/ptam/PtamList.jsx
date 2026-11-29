@@ -15,6 +15,7 @@ import PTAMStatusCircle from './PTAMStatusCircle';
 import PTAMStatusBadge from './PTAMStatusBadge';
 import { fmtDataHora } from '../../../utils/datasServidor';
 import LinhaDoTempoEvidencias from '../../common/LinhaDoTempoEvidencias';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 // Resolve a URL da primeira foto do imóvel (itens podem ser string-id, url ou dict).
 function primeiraFotoUrl(p) {
@@ -263,7 +264,7 @@ const PtamList = () => {
     if (!phone) return;
     try {
       const res = await ptamExtrasAPI.enviarWhatsApp(p.id, phone.trim());
-      toast({ title: `Laudo enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
+      toast({ title: `Laudo enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
     } catch (e) {
       const detail = e.response?.data?.detail || '';
       // Se integração não configurada, abre wa.me como fallback
@@ -407,7 +408,7 @@ const PtamList = () => {
       setEnviando(true);
       try {
         const res = await ptamExtrasAPI.enviarWhatsAppLink(ptam.id, num);
-        toast({ title: `Link enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
+        toast({ title: `Link enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
         onClose();
       } catch (e) {
         const detail = e.response?.data?.detail || '';

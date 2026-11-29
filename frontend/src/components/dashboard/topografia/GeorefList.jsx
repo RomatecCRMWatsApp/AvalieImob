@@ -8,6 +8,7 @@ import { georefAPI } from '../../../lib/api';
 import { useToast } from '../../../hooks/use-toast';
 import { BrandSpinner } from '../../brand/BrandSpinner';
 import EnviarAssinaturaModal from '../assinatura/EnviarAssinaturaModal';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const GREEN = '#0C3320';
 const GOLD = '#C9A84C';
@@ -135,8 +136,8 @@ export default function GeorefList() {
     if (fone.length < 10) { toast({ title: 'Informe um WhatsApp válido (55 + DDD + número)', variant: 'destructive' }); return; }
     setEnviandoWa(true);
     try {
-      await georefAPI.enviarWhatsapp(wa.id, { peca: waPeca, telefone: fone, tema: wa.tema });
-      toast({ title: 'Enviado pelo WhatsApp ✓', description: fone });
+      const res = await georefAPI.enviarWhatsapp(wa.id, { peca: waPeca, telefone: fone, tema: wa.tema });
+      toast({ title: `Enviado ${viaWhatsapp(res)} ✓`, description: descricaoEnvio(res, fone) });
       setWa(null);
     } catch (e) {
       toast({ title: 'Falha ao enviar', description: e?.response?.data?.detail || '', variant: 'destructive' });

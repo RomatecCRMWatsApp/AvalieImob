@@ -105,13 +105,15 @@ async def carregar_integracoes(db, uid: str, fallback_zapi: bool = True, permiti
     do próprio usuário, ex.: botão Testar).
 
     WhatsApp oficial da Romatec (ponte do CRM): quando a ponte está ligada, o usuário
-    é a conta da Romatec (os avisos da plataforma também saem por ela) e ele NÃO tem
-    integração própria, devolve ``whatsapp_provider="romatec_oficial"``. Assinantes
+    é a conta da Romatec (os avisos da plataforma também saem por ela) — mesmo que ela
+    tenha Z-API/Meta própria —, devolve ``whatsapp_provider="romatec_oficial"``. Assinantes
     nunca caem aqui. ``permitir_oficial=False`` mantém a Z-API (prospecção fria)."""
     cfg = await db.integracoes.find_one({"user_id": uid})
     cfg = decifrar_doc(cfg)
-    if fallback_zapi and permitir_oficial and not tem_integracao_propria(cfg):
+    if fallback_zapi and permitir_oficial:
         from services import whatsapp_oficial
+        # Conta da Romatec: o número oficial prevalece MESMO com Z-API própria em
+        # Integrações (decisão do dono). Assinantes nunca entram aqui.
         if whatsapp_oficial.ponte_ativa() and await eh_conta_dona(db, uid):
             cfg = dict(cfg or {})
             cfg["whatsapp_provider"] = "romatec_oficial"

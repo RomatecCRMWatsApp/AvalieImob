@@ -13,6 +13,7 @@ import SimuladorCbsIbsModal from '../receita-rtc/SimuladorCbsIbsModal';
 import AssinaturaDigital from '../ptam/AssinaturaDigital';
 import AssinaturaPosicionadaModal from '../assinatura/AssinaturaPosicionadaModal';
 import EnviarAssinaturaModal from '../assinatura/EnviarAssinaturaModal';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const formatBRL = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -117,8 +118,8 @@ const RecibosList = () => {
     if (!phone) return;
     setEnviando(prev => ({ ...prev, [r.id]: true }));
     try {
-      await recibosAPI.enviarWhatsApp(r.id, phone);
-      toast({ title: 'Recibo enviado via WhatsApp!' });
+      const res = await recibosAPI.enviarWhatsApp(r.id, phone);
+      toast({ title: `Recibo enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
       load();
     } catch (e) {
       toast({ title: e.response?.data?.detail || 'Erro ao enviar', variant: 'destructive' });

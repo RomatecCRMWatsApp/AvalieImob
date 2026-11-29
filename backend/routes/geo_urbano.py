@@ -828,7 +828,7 @@ async def enviar_whatsapp(pid: str, body: dict, uid: str = Depends(get_active_su
     await db.geo_urbano_projetos.update_one(
         {"id": pid, "user_id": uid},
         {"$inc": {"link_sends": 1}, "$set": {"link_last_sent": _agora().isoformat()}})
-    return {"ok": True, "enviado": telefone, "peca": peca, "aviso": (resp or {}).get("aviso")}
+    return {"ok": True, "enviado": telefone, "peca": peca, "aviso": (resp or {}).get("aviso"), "provider": (resp or {}).get("provider")}
 
 
 # ──────────────────────────────────────────────────────────────────────────────

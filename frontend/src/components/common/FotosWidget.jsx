@@ -5,6 +5,7 @@ import { galeriaAPI, brandingAPI, API_BASE } from '../../lib/api';
 import { latLonToUTM } from '../../utils/latLonToUTM';
 import './FotosWidget.css';
 import { FERRAMENTAS, useAberturaFerramenta, useNoPainel } from '../../lib/ferramentas';
+import { viaWhatsapp, descricaoEnvio } from '../../lib/whatsappEnvio';
 
 const fotoUrl = (id) => `${API_BASE}/upload/image/${id}`;
 
@@ -268,8 +269,8 @@ export default function FotosWidget() {
     const phone = window.prompt('WhatsApp do destinatário (DDI+DDD, só dígitos):', '55');
     if (!phone) return;
     try {
-      await galeriaAPI.enviarWhatsApp(f.id, phone.replace(/\D/g, ''));
-      toast({ title: 'Foto enviada via WhatsApp' });
+      const res = await galeriaAPI.enviarWhatsApp(f.id, phone.replace(/\D/g, ''));
+      toast({ title: `Foto enviada ${viaWhatsapp(res)}`, description: descricaoEnvio(res) });
     } catch (e) {
       toast({ title: 'Erro ao enviar', description: e.response?.data?.detail, variant: 'destructive' });
     }

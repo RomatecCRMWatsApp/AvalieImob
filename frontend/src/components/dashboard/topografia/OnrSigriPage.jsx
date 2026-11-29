@@ -12,6 +12,7 @@ import { useToast } from '../../../hooks/use-toast';
 import { BrandSpinner } from '../../brand/BrandSpinner';
 import PoligonalLeaflet from '../../maps/PoligonalLeaflet';
 import AssinaturaPosicionadaModal from '../assinatura/AssinaturaPosicionadaModal';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const GREEN = '#0C3320';
 const lbl = 'block text-[11px] font-medium text-gray-500 mb-1';
@@ -248,8 +249,8 @@ export default function OnrSigriPage() {
     }
     setBusy(true);
     try {
-      await onrSigriAPI.enviarWhatsapp(wa.job.id, { telefone: fone });
-      toast({ title: 'Dossiê enviado ✓', description: `WhatsApp ${fone}` });
+      const res = await onrSigriAPI.enviarWhatsapp(wa.job.id, { telefone: fone });
+      toast({ title: `Dossiê enviado ${viaWhatsapp(res)} ✓`, description: descricaoEnvio(res, fone) });
       setWa(null);
     } catch (e) {
       toast({ title: 'Falha ao enviar',

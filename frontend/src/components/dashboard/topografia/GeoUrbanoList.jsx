@@ -5,6 +5,7 @@ import { Building2, Plus, Trash2, MapPin, Sparkles, CheckCircle2, Clock, Send, E
 import { geoUrbanoAPI } from '../../../lib/api';
 import { useToast } from '../../../hooks/use-toast';
 import { BrandSpinner } from '../../brand/BrandSpinner';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const GREEN = '#0C3320';
 const GOLD = '#C9A84C';
@@ -153,8 +154,8 @@ export default function GeoUrbanoList() {
     if (fone.length < 10) { toast({ title: 'Informe um WhatsApp válido (55 + DDD + número)', variant: 'destructive' }); return; }
     setWaEnviando(true);
     try {
-      await geoUrbanoAPI.enviarWhatsapp(wa.id, { peca: waPeca, telefone: fone });
-      toast({ title: 'Enviado pelo WhatsApp ✓', description: `${fone}` });
+      const res = await geoUrbanoAPI.enviarWhatsapp(wa.id, { peca: waPeca, telefone: fone });
+      toast({ title: `Enviado ${viaWhatsapp(res)} ✓`, description: descricaoEnvio(res, fone) });
       setWa(null);
     } catch (err) {
       toast({ title: 'Erro ao enviar', description: err?.response?.data?.detail || '', variant: 'destructive' });

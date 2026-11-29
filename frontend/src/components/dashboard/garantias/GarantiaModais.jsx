@@ -7,6 +7,7 @@ import { Button } from '../../ui/button';
 import { useToast } from '../../../hooks/use-toast';
 import { garantiasAPI } from '../../../lib/api';
 import { fmtDataHora } from '../../../utils/datasServidor';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 export const rotulo = (g) => `Laudo ${g.numero || ''}`.trim();
 
@@ -85,8 +86,8 @@ export const ShareModal = ({ g, url, onClose, onDesativar }) => {
     }
     setEnviando(true);
     try {
-      await garantiasAPI.enviarWhatsAppLink(g.id, num);
-      toast({ title: 'Link enviado via WhatsApp!' });
+      const res = await garantiasAPI.enviarWhatsAppLink(g.id, num);
+      toast({ title: `Link enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
       onClose();
     } catch (e) {
       const detail = e.response?.data?.detail || '';

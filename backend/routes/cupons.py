@@ -307,7 +307,8 @@ async def enviar_whatsapp_cupom(
             "atualizado_em": datetime.utcnow(),
         }},
     )
-    return {"ok": True, "telefone": telefone, "mensagem_enviada": mensagem, "zapi_response": resp}
+    return {"ok": True, "telefone": telefone, "mensagem_enviada": mensagem, "zapi_response": resp,
+            "provider": (resp or {}).get("provider"), "aviso": (resp or {}).get("aviso")}
 
 
 # ─── PÚBLICO (sem auth — usado na página de cadastro) ─────────────────────────

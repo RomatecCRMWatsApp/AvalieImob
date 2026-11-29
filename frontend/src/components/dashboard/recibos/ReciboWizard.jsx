@@ -22,6 +22,7 @@ import { useToast } from '../../../hooks/use-toast';
 import { useAuth } from '../../../contexts/AuthContext';
 import { recibosAPI, perfilAPI, aiAPI } from '../../../lib/api';
 import { useCatalogoServicos } from './useCatalogoServicos';
+import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
 
 const ANEXO_TIPOS_OK = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const ANEXO_MAX_BYTES = 10 * 1024 * 1024;
@@ -335,8 +336,8 @@ const ReciboWizard = () => {
           return;
         }
         try {
-          await recibosAPI.enviarWhatsApp(saved.id);
-          toast({ title: 'Recibo enviado via WhatsApp!' });
+          const res = await recibosAPI.enviarWhatsApp(saved.id);
+          toast({ title: `Recibo enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
         } catch (err) {
           toast({
             title: err.response?.data?.detail || 'Recibo salvo, mas falha ao enviar',

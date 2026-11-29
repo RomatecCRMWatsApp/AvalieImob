@@ -79,9 +79,21 @@ def test_hmac(ponte):
 
 
 def test_assinante_com_zapi_propria_fica_na_zapi(ponte):
-    db = _db(DONO, {"zapi_instance_id": "i", "zapi_token": "t"})
+    db = _db("cliente@x.com", {"zapi_instance_id": "i", "zapi_token": "t"})
     cfg = run(IU.carregar_integracoes(db, "u1"))
     assert WE.provedor(cfg) == "zapi"
+
+
+def test_dono_com_zapi_propria_usa_oficial(ponte):
+    db = _db(DONO, {"zapi_instance_id": "i", "zapi_token": "t"})
+    cfg = run(IU.carregar_integracoes(db, "u1"))
+    assert WE.eh_oficial(cfg)
+
+
+def test_dono_com_zapi_propria_prospeccao_fica_na_zapi(ponte):
+    db = _db(DONO, {"zapi_instance_id": "i", "zapi_token": "t"})
+    cfg = run(IU.carregar_integracoes(db, "u1", permitir_oficial=False))
+    assert WE.provedor(cfg) == "zapi" and cfg["zapi_instance_id"] == "i"
 
 
 def test_assinante_comum_nunca_usa_oficial(ponte):

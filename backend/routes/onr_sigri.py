@@ -566,7 +566,7 @@ async def enviar_whatsapp(jid: str, body: dict, uid: str = Depends(get_active_su
     except Exception as e:  # noqa: BLE001
         logger.error("ONR: envio WhatsApp falhou: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=f"Falha ao enviar pelo WhatsApp: {e}")
-    return {"ok": True, "enviado": telefone, "aviso": (resp or {}).get("aviso")}
+    return {"ok": True, "enviado": telefone, "aviso": (resp or {}).get("aviso"), "provider": (resp or {}).get("provider")}
 
 
 @router.post("/jobs/{jid}/assinar")

@@ -1063,7 +1063,7 @@ async def enviar_whatsapp(pid: str, body: dict, uid: str = Depends(get_active_su
     except Exception as e:  # noqa: BLE001
         logger.error("Topografia: envio WhatsApp falhou: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=f"Falha ao enviar pelo WhatsApp: {e}")
-    return {"ok": True, "enviado": telefone, "peca": peca, "aviso": (resp or {}).get("aviso")}
+    return {"ok": True, "enviado": telefone, "peca": peca, "aviso": (resp or {}).get("aviso"), "provider": (resp or {}).get("provider")}
 
 
 @router.get("/projetos/{pid}/documentos/drl/{conf_key:path}")
