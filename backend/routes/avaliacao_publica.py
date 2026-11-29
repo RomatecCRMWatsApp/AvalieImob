@@ -275,8 +275,9 @@ async def _notificar_avaliador(db, mensagem: str) -> None:
 
         from services.integracoes_util import carregar_integracoes
         cfg = await carregar_integracoes(db, owner_uid)
-        if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-            logger.warning("avaliacao_publica: Z-API do owner não configurada — sem notificação.")
+        from services import whatsapp_envio
+        if not whatsapp_envio.configurado(cfg):
+            logger.warning("avaliacao_publica: WhatsApp do owner não configurado — sem notificação.")
             return
 
         destino = _norm_phone(
@@ -287,11 +288,7 @@ async def _notificar_avaliador(db, mensagem: str) -> None:
             logger.warning("avaliacao_publica: sem telefone de destino p/ notificação.")
             return
 
-        from services import zapi_service
-        await zapi_service.send_text(
-            instance_id=cfg["zapi_instance_id"], token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"), phone=destino, message=mensagem,
-        )
+        await whatsapp_envio.enviar_texto(cfg, destino, mensagem, referencia="Lead da calculadora")
     except Exception as e:  # noqa: BLE001
         logger.error("avaliacao_publica: falha ao notificar avaliador: %s", e)
 

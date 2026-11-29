@@ -100,15 +100,13 @@ def _guia_url() -> str:
 
 
 async def enviar_link(cfg: dict, telefone: str, nome: str, titulo: str, url: str):
-    from services import zapi_service
+    from services import whatsapp_envio
     msg = (f"Olá, {nome}! Para assinar eletronicamente o(s) documento(s) do processo "
            f"de {titulo}, acesse o link e assine no celular (você pode DIGITAR ou DESENHAR):\n{url}")
     guia = _guia_url()
     if guia:
         msg += (f"\n\n👉 Primeira vez assinando? Veja o passo a passo (leva 1 minuto):\n{guia}")
-    await zapi_service.send_text(
-        instance_id=cfg.get("zapi_instance_id"), token=cfg.get("zapi_token"),
-        security_token=cfg.get("zapi_security_token"), phone=telefone, message=msg)
+    await whatsapp_envio.enviar_texto(cfg, telefone, msg)
 
 
 def _parse_dt(s):

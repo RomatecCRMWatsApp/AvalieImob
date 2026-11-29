@@ -464,7 +464,7 @@ async def _rodar_whatsapp(db, uid: str, limite_pedido: int) -> int:
     from services.integracoes_util import carregar_integracoes
     from services import zapi_service
 
-    cfg = await carregar_integracoes(db, uid)
+    cfg = await carregar_integracoes(db, uid, permitir_oficial=False)  # prospecção fica na Z-API
     if not (cfg.get("zapi_instance_id") and cfg.get("zapi_token")):
         logger.warning("Prospecção WA: Z-API não configurada p/ %s", uid)
         return 0
@@ -562,7 +562,7 @@ async def wa_config_set(body: WaConfigBody, uid: str = Depends(get_admin_user), 
 async def wa_status(uid: str = Depends(get_admin_user), db=Depends(get_db)):
     from services.integracoes_util import carregar_integracoes
     camp = await db.prospeccao_campanha.find_one({"_id": uid}) or {}
-    cfg = await carregar_integracoes(db, uid)
+    cfg = await carregar_integracoes(db, uid, permitir_oficial=False)  # prospecção fica na Z-API
     hoje = (_agora() - _FORTALEZA_OFFSET).strftime("%Y-%m-%d")
     max_tent = int(camp.get("wa_max_tentativas", _WA_MAX_TENT_DEFAULT))
     return {
@@ -591,7 +591,7 @@ async def wa_status(uid: str = Depends(get_admin_user), db=Depends(get_db)):
 async def wa_enviar(body: WaEnviarBody, uid: str = Depends(get_admin_user), db=Depends(get_db)):
     from services.integracoes_util import carregar_integracoes
     from services import zapi_service
-    cfg = await carregar_integracoes(db, uid)
+    cfg = await carregar_integracoes(db, uid, permitir_oficial=False)  # prospecção fica na Z-API
     if not (cfg.get("zapi_instance_id") and cfg.get("zapi_token")):
         raise HTTPException(status_code=400, detail="Z-API não configurada (Configurações ▸ Integrações).")
 
@@ -676,7 +676,7 @@ async def wa_webhook_ativar(uid: str = Depends(get_admin_user), db=Depends(get_d
     await db.prospeccao_campanha.update_one(
         {"_id": uid}, {"$set": {"wa_webhook_token": tok, "wa_resposta_auto": True}}, upsert=True)
     auto_ok, auto_erro = False, None
-    cfg = await carregar_integracoes(db, uid)
+    cfg = await carregar_integracoes(db, uid, permitir_oficial=False)  # prospecção fica na Z-API
     if cfg.get("zapi_instance_id") and cfg.get("zapi_token"):
         try:
             await zapi_service.set_webhook_received(
@@ -695,7 +695,7 @@ async def wa_webhook_desativar(uid: str = Depends(get_admin_user), db=Depends(ge
     from services.integracoes_util import carregar_integracoes
     from services import zapi_service
     await db.prospeccao_campanha.update_one({"_id": uid}, {"$set": {"wa_resposta_auto": False}}, upsert=True)
-    cfg = await carregar_integracoes(db, uid)
+    cfg = await carregar_integracoes(db, uid, permitir_oficial=False)  # prospecção fica na Z-API
     if cfg.get("zapi_instance_id") and cfg.get("zapi_token"):
         try:
             await zapi_service.set_webhook_received(

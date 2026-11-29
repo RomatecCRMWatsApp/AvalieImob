@@ -132,7 +132,10 @@ async def danfse_enviar_whatsapp(body: dict, tema: str = Query("prime1"),
 
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
     try:
-        if provider == "meta":
+        from services import whatsapp_envio
+        if whatsapp_envio.eh_oficial(cfg):
+            _wo = await whatsapp_envio.enviar_pdf(cfg, telefone, pdf, filename, legenda, referencia=f"NFS-e {numero}")
+        elif provider == "meta":
             if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
                 raise HTTPException(400, "Meta WhatsApp não configurada.")
             await meta.send_pdf(phone_number_id=cfg["meta_phone_number_id"],
@@ -150,7 +153,7 @@ async def danfse_enviar_whatsapp(body: dict, tema: str = Query("prime1"),
     except Exception as e:  # noqa: BLE001
         logger.error("danfse_enviar_whatsapp: envio falhou: %s", e, exc_info=True)
         raise HTTPException(502, f"Falha ao enviar pelo WhatsApp: {e}")
-    return {"ok": True, "enviado": telefone}
+    return {"ok": True, "enviado": telefone, "aviso": (locals().get("_wo") or {}).get("aviso")}
 
 
 @router.get("/documentos/{doc_id}/danfse")

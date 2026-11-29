@@ -516,8 +516,12 @@ async def enviar_whatsapp(
         legenda = legenda_recibo(doc)
 
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
+    from services import whatsapp_envio
     try:
-        if provider == "meta":
+        if whatsapp_envio.eh_oficial(cfg):
+            resp = await whatsapp_envio.enviar_pdf(cfg, phone, pdf_bytes, filename, legenda,
+                                                   referencia=doc.get("numero") or rid)
+        elif provider == "meta":
             if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
                 raise HTTPException(status_code=400, detail="Meta WhatsApp não configurada")
             resp = await meta.send_pdf(
@@ -539,7 +543,8 @@ async def enviar_whatsapp(
         anexos = doc.get("anexos") or []
         anexos_enviados = 0
         # Se o PDF enviado é o assinado (já tem anexos embutidos), não reenvia avulso.
-        if anexos and not pdf_inclui_anexos and provider != "meta" and cfg.get("zapi_instance_id"):
+        if anexos and not pdf_inclui_anexos and (
+                whatsapp_envio.eh_oficial(cfg) or (provider != "meta" and cfg.get("zapi_instance_id"))):
             from services.recibo_anexos import carregar_anexo_bytes
             for ax in anexos:
                 carregado = await carregar_anexo_bytes(db, ax)
@@ -547,13 +552,8 @@ async def enviar_whatsapp(
                     continue
                 ax_bytes, ax_name, ax_ct = carregado
                 try:
-                    await zapi_service.send_document(
-                        instance_id=cfg["zapi_instance_id"],
-                        token=cfg["zapi_token"],
-                        security_token=cfg.get("zapi_security_token"),
-                        phone=phone, file_bytes=ax_bytes, filename=ax_name,
-                        content_type=ax_ct, caption="",
-                    )
+                    await whatsapp_envio.enviar_arquivo(cfg, phone, ax_bytes, ax_name, ax_ct,
+                                                        referencia=doc.get("numero") or rid)
                     anexos_enviados += 1
                 except Exception as e:
                     logger.warning("Falha ao enviar anexo %s do recibo %s: %s", ax_name, rid, e)
@@ -567,7 +567,8 @@ async def enviar_whatsapp(
                 "updated_at": datetime.utcnow(),
             }},
         )
-        return {"ok": True, "provider": provider, "response": resp, "anexos_enviados": anexos_enviados}
+        return {"ok": True, "provider": provider, "response": resp, "anexos_enviados": anexos_enviados,
+                "aviso": (resp or {}).get("aviso") if isinstance(resp, dict) else None}
     except HTTPException:
         raise
     except Exception as e:

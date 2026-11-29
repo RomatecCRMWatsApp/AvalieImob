@@ -1047,8 +1047,9 @@ async def enviar_whatsapp(pid: str, body: dict, uid: str = Depends(get_active_su
 
     from services.integracoes_util import carregar_integracoes
     cfg = await carregar_integracoes(db, uid, fallback_zapi=True)
-    if not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(status_code=422, detail="Configure a integração Z-API (WhatsApp) antes de enviar.")
+    from services import whatsapp_envio
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(status_code=422, detail="Configure a integração de WhatsApp antes de enviar.")
 
     im = doc.get("imovel") or {}
     label = _PECA_LABEL_WA.get(peca, "Documento")
@@ -1056,16 +1057,13 @@ async def enviar_whatsapp(pid: str, body: dict, uid: str = Depends(get_active_su
                or f"{label} — {im.get('denominacao_matricula') or im.get('denominacao') or ''} "
                   f"({doc.get('numero') or ''})").strip()
     fname = f"{peca}_{(doc.get('numero') or pid)}.pdf".replace("/", "-")
-    from services import zapi_service
     try:
-        await zapi_service.send_document_pdf(
-            instance_id=cfg.get("zapi_instance_id"), token=cfg.get("zapi_token"),
-            security_token=cfg.get("zapi_security_token"), phone=telefone,
-            pdf_bytes=pdf_bytes, filename=fname, caption=caption)
+        resp = await whatsapp_envio.enviar_pdf(cfg, telefone, pdf_bytes, fname, caption,
+                                               referencia=doc.get("numero") or pid)
     except Exception as e:  # noqa: BLE001
         logger.error("Topografia: envio WhatsApp falhou: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=f"Falha ao enviar pelo WhatsApp: {e}")
-    return {"ok": True, "enviado": telefone, "peca": peca}
+    return {"ok": True, "enviado": telefone, "peca": peca, "aviso": (resp or {}).get("aviso")}
 
 
 @router.get("/projetos/{pid}/documentos/drl/{conf_key:path}")

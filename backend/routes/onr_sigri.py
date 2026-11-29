@@ -551,25 +551,22 @@ async def enviar_whatsapp(jid: str, body: dict, uid: str = Depends(get_active_su
 
     from services.integracoes_util import carregar_integracoes
     cfg = await carregar_integracoes(db, uid, fallback_zapi=True)
-    if not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(status_code=422,
-                            detail="Configure a integração Z-API (WhatsApp) antes de enviar.")
+    from services import whatsapp_envio
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(status_code=422, detail="Configure a integração de WhatsApp antes de enviar.")
 
     caption = ((body or {}).get("legenda")
                or f"Dossiê de protocolo (ONR/SIG-RI) — "
                   f"{doc.get('denominacao_imovel') or doc.get('nome') or ''} "
                   f"({doc.get('numero') or ''})").strip()
     fname = f"{_nome_arquivo(doc)}_Dossie.pdf".replace("/", "-")
-    from services import zapi_service
     try:
-        await zapi_service.send_document_pdf(
-            instance_id=cfg.get("zapi_instance_id"), token=cfg.get("zapi_token"),
-            security_token=cfg.get("zapi_security_token"), phone=telefone,
-            pdf_bytes=pdf_bytes, filename=fname, caption=caption)
+        resp = await whatsapp_envio.enviar_pdf(cfg, telefone, pdf_bytes, fname, caption,
+                                               referencia=doc.get("numero") or jid)
     except Exception as e:  # noqa: BLE001
         logger.error("ONR: envio WhatsApp falhou: %s", e, exc_info=True)
         raise HTTPException(status_code=502, detail=f"Falha ao enviar pelo WhatsApp: {e}")
-    return {"ok": True, "enviado": telefone}
+    return {"ok": True, "enviado": telefone, "aviso": (resp or {}).get("aviso")}
 
 
 @router.post("/jobs/{jid}/assinar")

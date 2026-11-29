@@ -51,24 +51,20 @@ def _so_dig(v) -> str:
 async def _zapi_cfg(db, uid: str) -> dict:
     from services.integracoes_util import carregar_integracoes
     cfg = await carregar_integracoes(db, uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(status_code=400, detail="Z-API não configurada em Integrações.")
+    from services import whatsapp_envio as _WE
+    if not _WE.configurado(cfg):
+        raise HTTPException(status_code=400, detail="WhatsApp não configurado em Integrações.")
     return cfg
 
 
 async def _enviar_texto(cfg: dict, phone: str, message: str):
-    from services import zapi_service
-    return await zapi_service.send_text(
-        instance_id=cfg["zapi_instance_id"], token=cfg["zapi_token"],
-        security_token=cfg.get("zapi_security_token"), phone=phone, message=message)
+    from services import whatsapp_envio
+    return await whatsapp_envio.enviar_texto(cfg, phone, message)
 
 
 async def _enviar_pdf(cfg: dict, phone: str, pdf_bytes: bytes, filename: str, caption: str = ""):
-    from services import zapi_service
-    return await zapi_service.send_document_pdf(
-        instance_id=cfg["zapi_instance_id"], token=cfg["zapi_token"],
-        security_token=cfg.get("zapi_security_token"), phone=phone,
-        pdf_bytes=pdf_bytes, filename=filename, caption=caption)
+    from services import whatsapp_envio
+    return await whatsapp_envio.enviar_pdf(cfg, phone, pdf_bytes, filename, caption)
 
 
 async def _carregar_contrato(db, cid: str, uid: str) -> dict:

@@ -28,22 +28,16 @@ def _fmt_data(dt) -> str:
 async def _enviar_whatsapp(db, admin_uid: str, *, telefone: str, mensagem: str) -> dict:
     """Dispara pela Z-API configurada pelo admin. Devolve {ok, erro?}."""
     from services.integracoes_util import carregar_integracoes
-    from services import zapi_service
+    from services import whatsapp_envio
 
     cfg = await carregar_integracoes(db, admin_uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        return {"ok": False, "erro": "Z-API não configurada (Configurações → Integrações)."}
+    if not whatsapp_envio.configurado(cfg):
+        return {"ok": False, "erro": "WhatsApp não configurado (Configurações → Integrações)."}
     try:
-        await zapi_service.send_text(
-            instance_id=cfg["zapi_instance_id"],
-            token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"),
-            phone=telefone,
-            message=mensagem,
-        )
-        return {"ok": True}
+        resp = await whatsapp_envio.enviar_texto(cfg, telefone, mensagem, referencia="Acesso de teste")
+        return {"ok": True, "aviso": resp.get("aviso")}
     except Exception as e:  # noqa: BLE001 — envio é best-effort; o trial já foi liberado
-        logger.error("Trial: falha no envio Z-API para %s: %s", telefone, e)
+        logger.error("Trial: falha no envio WhatsApp: %s", type(e).__name__)
         return {"ok": False, "erro": f"{type(e).__name__}: {e}"}
 
 

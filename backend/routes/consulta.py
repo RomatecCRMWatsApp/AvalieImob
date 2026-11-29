@@ -330,6 +330,16 @@ async def cnpj_whatsapp(
     nome = _nome_arquivo_cnpj(body.dados)
     legenda = body.legenda or _legenda_padrao(body.dados)
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
+    from services import whatsapp_envio
+    if whatsapp_envio.eh_oficial(cfg):
+        try:
+            resp = await whatsapp_envio.enviar_pdf(cfg, body.phone, pdf, nome, legenda, referencia=nome)
+            return {"ok": True, "provider": whatsapp_envio.PROVEDOR_OFICIAL, "response": resp, "aviso": resp.get("aviso")}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            logger.error("Erro WhatsApp oficial (consulta): %s", e)
+            raise HTTPException(status_code=502, detail=f"Erro ao enviar WhatsApp: {e}")
 
     if provider == "meta":
         if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
@@ -408,6 +418,16 @@ async def _enviar_whatsapp_pdf(db, uid: str, phone: str, pdf: bytes, nome: str, 
     if not cfg:
         raise HTTPException(status_code=400, detail="Nenhum provedor WhatsApp configurado. Cadastre Z-API ou Meta em Configurações → Integrações.")
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
+    from services import whatsapp_envio
+    if whatsapp_envio.eh_oficial(cfg):
+        try:
+            resp = await whatsapp_envio.enviar_pdf(cfg, phone, pdf, nome, legenda, referencia=nome)
+            return {"ok": True, "provider": whatsapp_envio.PROVEDOR_OFICIAL, "response": resp, "aviso": resp.get("aviso")}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            logger.error("Erro WhatsApp oficial (consulta): %s", e)
+            raise HTTPException(status_code=502, detail=f"Erro ao enviar WhatsApp: {e}")
     if provider == "meta":
         if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
             raise HTTPException(status_code=400, detail="Meta WhatsApp não configurada. Cadastre em Configurações → Integrações.")

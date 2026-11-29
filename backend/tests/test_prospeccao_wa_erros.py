@@ -44,7 +44,7 @@ def _rodar(monkeypatch, envio, conectado=True, limite=1):
     _prospects(db)
     db.prospeccao_campanha.docs.append({"_id": "u", "wa_limite_dia": 2})
 
-    async def integ(_db, _uid):
+    async def integ(_db, _uid, **_kw):
         return {"zapi_instance_id": "i", "zapi_token": "t"}
 
     async def status_instance(*a, **k):

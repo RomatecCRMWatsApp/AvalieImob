@@ -2274,6 +2274,24 @@ async def enviar_whatsapp(
     pdf_bytes, nome_arquivo = await _melhor_pdf_ptam(db, ptam)
     legenda = body.legenda or f"Segue o laudo PTAM {ptam.get('numero_ptam', '')}"
 
+    from services import whatsapp_envio
+    if whatsapp_envio.eh_oficial(cfg):
+        import os as _os
+        _tok = ptam.get("link_publico_token") if ptam.get("link_publico_ativo") else None
+        _base = _os.getenv("PUBLIC_BASE_URL", "https://www.romatecavalieimob.com.br").rstrip("/")
+        try:
+            resp = await whatsapp_envio.enviar_pdf(
+                cfg, body.phone, pdf_bytes, nome_arquivo, legenda,
+                referencia=ptam.get("numero_ptam") or pid,
+                link_publico=f"{_base}/laudo/{_tok}" if _tok else None)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            logger.error("Erro WhatsApp oficial: %s", e)
+            raise HTTPException(status_code=502, detail=f"Erro WhatsApp oficial: {e}")
+        await link_tracking.registrar_evento(db, ptam, "enviado", canal="whatsapp", destinatario=body.phone)
+        return {"ok": True, "provider": resp.get("provider"), "aviso": resp.get("aviso"), "response": resp}
+
     if provider == "meta":
         if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
             raise HTTPException(
@@ -2574,11 +2592,11 @@ async def enviar_whatsapp_link(
     """Envia uma MENSAGEM DE TEXTO com o link público do laudo via Z-API
     (não anexa o PDF — manda só a mensagem com o link)."""
     import os as _os
-    from services import zapi_service
+    from services import whatsapp_envio
 
     cfg = await carregar_integracoes(db, uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(status_code=400, detail="Z-API não configurada. Cadastre em Configurações → Integrações.")
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(status_code=400, detail="WhatsApp não configurado. Cadastre em Configurações → Integrações.")
 
     ptam = await db.ptam_documents.find_one({"id": pid, "user_id": uid})
     if not ptam:
@@ -2594,15 +2612,10 @@ async def enviar_whatsapp_link(
     perfil = await db.perfil_avaliador.find_one({"user_id": uid}) or {}
     msg = body.legenda or _montar_msg_laudo_whatsapp(ptam, perfil, link)
     try:
-        resp = await zapi_service.send_text(
-            instance_id=cfg["zapi_instance_id"],
-            token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"),
-            phone=body.phone,
-            message=msg,
-        )
+        resp = await whatsapp_envio.enviar_texto(cfg, body.phone, msg,
+                                                 referencia=ptam.get("numero_ptam") or pid)
         await link_tracking.registrar_evento(db, ptam, "enviado", canal="whatsapp", destinatario=body.phone)
-        return {"ok": True, "provider": "zapi", "response": resp}
+        return {"ok": True, "provider": resp.get("provider"), "response": resp}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

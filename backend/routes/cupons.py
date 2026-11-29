@@ -284,23 +284,19 @@ async def enviar_whatsapp_cupom(
         doc["nome_destinatario"] = payload["nome_destinatario"]
 
     cfg = await carregar_integracoes(db, uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(400, "Z-API não configurada. Cadastre em Configurações → Integrações.")
+    from services import whatsapp_envio
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(400, "WhatsApp não configurado. Cadastre em Configurações → Integrações.")
 
     mensagem = montar_mensagem_whatsapp(doc)
     try:
-        resp = await zapi_service.send_text(
-            instance_id=cfg["zapi_instance_id"],
-            token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"),
-            phone=telefone,
-            message=mensagem,
-        )
+        resp = await whatsapp_envio.enviar_texto(cfg, telefone, mensagem,
+                                                 referencia=f"Cupom {doc.get('codigo') or cupom_id}")
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:  # noqa: BLE001
-        logger.error("Erro Z-API (cupom %s): %s", cupom_id, e)
-        raise HTTPException(502, f"Erro Z-API: {e}")
+        logger.error("Erro WhatsApp (cupom %s): %s", cupom_id, e)
+        raise HTTPException(502, f"Erro ao enviar WhatsApp: {e}")
 
     await db.cupons.update_one(
         {"id": cupom_id},

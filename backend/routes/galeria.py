@@ -162,25 +162,24 @@ async def enviar_foto_whatsapp(
     uid: str = Depends(get_active_subscriber), db=Depends(get_db),
 ):
     from services.integracoes_util import carregar_integracoes
-    from services import zapi_service
+    from services import whatsapp_envio
     cfg = await carregar_integracoes(db, uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(400, "Z-API não configurada. Cadastre em Configurações → Integrações.")
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(400, "WhatsApp não configurado. Cadastre em Configurações → Integrações.")
     doc, raw = await _carregar_foto(db, image_id, uid)
     try:
-        resp = await zapi_service.send_document(
-            instance_id=cfg["zapi_instance_id"], token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"), phone=body.phone,
-            file_bytes=raw, filename=doc.get("filename") or f"foto_{doc.get('numero')}.jpg",
-            content_type=doc.get("content_type", "image/jpeg"),
-            caption=f"Foto #{doc.get('numero')} — Romatec/AvalieImob",
+        resp = await whatsapp_envio.enviar_arquivo(
+            cfg, body.phone, raw, doc.get("filename") or f"foto_{doc.get('numero')}.jpg",
+            doc.get("content_type", "image/jpeg"),
+            legenda=f"Foto #{doc.get('numero')} — Romatec/AvalieImob",
+            referencia=f"Foto #{doc.get('numero')}",
         )
-        return {"ok": True, "provider": "zapi", "response": resp}
+        return {"ok": True, "provider": resp.get("provider"), "response": resp, "aviso": resp.get("aviso")}
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:
-        logger.error("Erro Z-API (galeria): %s", e)
-        raise HTTPException(502, f"Erro Z-API: {e}")
+        logger.error("Erro WhatsApp (galeria): %s", e)
+        raise HTTPException(502, f"Erro ao enviar WhatsApp: {e}")
 
 
 @router.post("/foto/{image_id}/telegram")

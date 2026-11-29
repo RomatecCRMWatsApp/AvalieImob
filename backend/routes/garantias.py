@@ -255,8 +255,13 @@ async def enviar_whatsapp(gid: str, body: WhatsAppBody, uid: str = Depends(get_a
     pdf, nome = await _melhor_pdf(db, doc)
     legenda = body.legenda or _legenda(doc)
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
+    from services import whatsapp_envio
     try:
-        if provider == "meta":
+        if whatsapp_envio.eh_oficial(cfg):
+            link = _link_publico(doc["link_publico_token"]) if (doc.get("link_publico_token") and doc.get("link_publico_ativo")) else None
+            resp = await whatsapp_envio.enviar_pdf(cfg, body.phone, pdf, nome, legenda,
+                                                   referencia=doc.get("numero") or gid, link_publico=link)
+        elif provider == "meta":
             if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
                 raise HTTPException(status_code=400, detail="Meta WhatsApp não configurada. Cadastre em Configurações → Integrações.")
             resp = await meta.send_pdf(phone_number_id=cfg["meta_phone_number_id"], access_token=cfg["meta_access_token"],
@@ -276,30 +281,28 @@ async def enviar_whatsapp(gid: str, body: WhatsAppBody, uid: str = Depends(get_a
         logger.error("Erro WhatsApp (garantia): %s", e)
         raise HTTPException(status_code=502, detail=f"Erro ao enviar WhatsApp: {e}")
     await link_tracking.registrar_evento(db, doc, "enviado", canal="whatsapp", destinatario=body.phone, colecao=COL)
-    return {"ok": True, "provider": provider, "response": resp}
+    return {"ok": True, "provider": provider, "response": resp, "aviso": (resp or {}).get("aviso")}
 
 
 @router.post("/garantias/{gid}/whatsapp-link")
 async def enviar_whatsapp_link(gid: str, body: WhatsAppBody, uid: str = Depends(get_active_subscriber), db=Depends(get_db)):
-    from services import zapi_service
+    from services import whatsapp_envio
     cfg = await carregar_integracoes(db, uid)
-    if not cfg or not cfg.get("zapi_instance_id") or not cfg.get("zapi_token"):
-        raise HTTPException(status_code=400, detail="Z-API não configurada. Cadastre em Configurações → Integrações.")
+    if not whatsapp_envio.configurado(cfg):
+        raise HTTPException(status_code=400, detail="WhatsApp não configurado. Cadastre em Configurações → Integrações.")
     doc = await _get(db, gid, uid)
     if not (doc.get("link_publico_token") and doc.get("link_publico_ativo")):
         raise HTTPException(status_code=400, detail="Gere/ative o link público do laudo antes de enviar.")
     link = _link_publico(doc["link_publico_token"])
     msg = body.legenda or f"Olá! {_legenda(doc)}.\n\nAcesse o laudo pelo link:\n{link}"
     try:
-        resp = await zapi_service.send_text(
-            instance_id=cfg["zapi_instance_id"], token=cfg["zapi_token"],
-            security_token=cfg.get("zapi_security_token"), phone=body.phone, message=msg)
+        resp = await whatsapp_envio.enviar_texto(cfg, body.phone, msg, referencia=doc.get("numero") or gid)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"Erro Z-API: {e}")
+        raise HTTPException(status_code=502, detail=f"Erro ao enviar WhatsApp: {e}")
     await link_tracking.registrar_evento(db, doc, "enviado", canal="whatsapp", destinatario=body.phone, colecao=COL)
-    return {"ok": True, "provider": "zapi", "response": resp}
+    return {"ok": True, "provider": resp.get("provider"), "response": resp, "aviso": resp.get("aviso")}
 
 
 @router.post("/garantias/{gid}/telegram")

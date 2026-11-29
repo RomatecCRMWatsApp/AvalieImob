@@ -313,7 +313,10 @@ async def enviar_proposta(pid: str, body: EnviarPropostaBody,
 
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
     try:
-        if provider == "meta":
+        from services import whatsapp_envio
+        if whatsapp_envio.eh_oficial(cfg):
+            _wo = await whatsapp_envio.enviar_pdf(cfg, phone, pdf, filename, legenda, referencia=doc.get("numero") or pid)
+        elif provider == "meta":
             if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
                 raise HTTPException(status_code=400, detail="Meta WhatsApp não configurada")
             await meta.send_pdf(phone_number_id=cfg["meta_phone_number_id"], access_token=cfg["meta_access_token"],
@@ -334,7 +337,8 @@ async def enviar_proposta(pid: str, body: EnviarPropostaBody,
     await db.propostas.update_one({"id": pid}, {"$set": {
         "status": "enviada", "enviada_em": datetime.utcnow(), "enviada_phone": phone,
     }})
-    return {"ok": True, "status": "enviada", "phone": phone}
+    return {"ok": True, "status": "enviada", "phone": phone,
+            "aviso": (locals().get("_wo") or {}).get("aviso")}
 
 
 # ── Excluir ────────────────────────────────────────────────────────────────

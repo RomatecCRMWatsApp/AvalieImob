@@ -2,6 +2,27 @@
   "_leia_me": "Notas de atualizacao que viram o AVISO no sistema. Regra: a cada release, ANTES do commit, acrescente a entrada no topo de 'releases' (ver CLAUDE.md, passo 7). Itens com publico='interno' (painel administrativo ou ajuste tecnico) NAO geram aviso para ninguem - ficam so registrados aqui. Tipos: novo | melhoria | correcao. Escreva o texto COM ACENTOS: ele vai direto para a tela do cliente.",
   "releases": [
     {
+      "versao": "1.4.1592",
+      "build": 1592,
+      "data": "2026-11-29",
+      "titulo": "WhatsApp oficial da Romatec",
+      "itens": [
+        {
+          "modulo": "WhatsApp",
+          "tipo": "novo",
+          "texto": "Os avisos da plataforma e os envios da conta da Romatec passam a sair pelo número oficial da Romatec, quando a ponte com o CRM estiver ligada.",
+          "publico": "interno"
+        },
+        {
+          "modulo": "Administração",
+          "tipo": "novo",
+          "texto": "Painel WhatsApp oficial com o histórico das mensagens enviadas, situação de entrega e respostas.",
+          "rota": "/dashboard/admin/whatsapp-oficial",
+          "publico": "interno"
+        }
+      ]
+    },
+    {
       "versao": "1.4.1589",
       "build": 1589,
       "data": "2026-11-27",

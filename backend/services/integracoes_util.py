@@ -72,12 +72,50 @@ def aplicar_fallback_zapi(cfg):
     return cfg
 
 
-async def carregar_integracoes(db, uid: str, fallback_zapi: bool = True):
+OWNER_EMAIL_PADRAO = "admin@romatecavalieimob.com.br"
+
+
+def _emails_dono() -> set:
+    """Conta da Romatec (dona da plataforma). Mesma conta usada em avaliacao_publica/recibo_zayra."""
+    emails = {OWNER_EMAIL_PADRAO}
+    env = (os.getenv("OWNER_EMAIL") or "").strip().lower()
+    if env:
+        emails.add(env)
+    return emails
+
+
+def tem_integracao_propria(cfg) -> bool:
+    """Assinante com WhatsApp próprio configurado (Z-API ou Meta) — respeita o dele."""
+    cfg = cfg or {}
+    zapi = bool(cfg.get("zapi_instance_id") and cfg.get("zapi_token"))
+    meta = bool(cfg.get("meta_phone_number_id") and cfg.get("meta_access_token"))
+    return zapi or meta
+
+
+async def eh_conta_dona(db, uid: str) -> bool:
+    if not uid:
+        return False
+    u = await db.users.find_one({"id": uid}, {"email": 1})
+    return bool(u) and str(u.get("email") or "").strip().lower() in _emails_dono()
+
+
+async def carregar_integracoes(db, uid: str, fallback_zapi: bool = True, permitir_oficial: bool = True):
     """Carrega as integrações do usuário já decifradas. Por padrão aplica o
     fallback global de Z-API (usar fallback_zapi=False ao validar credenciais
-    do próprio usuário, ex.: botão Testar)."""
+    do próprio usuário, ex.: botão Testar).
+
+    WhatsApp oficial da Romatec (ponte do CRM): quando a ponte está ligada, o usuário
+    é a conta da Romatec (os avisos da plataforma também saem por ela) e ele NÃO tem
+    integração própria, devolve ``whatsapp_provider="romatec_oficial"``. Assinantes
+    nunca caem aqui. ``permitir_oficial=False`` mantém a Z-API (prospecção fria)."""
     cfg = await db.integracoes.find_one({"user_id": uid})
     cfg = decifrar_doc(cfg)
+    if fallback_zapi and permitir_oficial and not tem_integracao_propria(cfg):
+        from services import whatsapp_oficial
+        if whatsapp_oficial.ponte_ativa() and await eh_conta_dona(db, uid):
+            cfg = dict(cfg or {})
+            cfg["whatsapp_provider"] = "romatec_oficial"
+            return cfg
     if fallback_zapi:
         cfg = aplicar_fallback_zapi(cfg)
     return cfg

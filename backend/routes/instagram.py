@@ -153,8 +153,16 @@ async def enviar_whatsapp(pid: str, body: EnviarWhatsAppBody,
 
     provider = (cfg.get("whatsapp_provider") or "zapi").lower()
     enviadas = 0
+    from services import whatsapp_envio
     try:
-        if provider == "meta":
+        if whatsapp_envio.eh_oficial(cfg):
+            for i, b in enumerate(imgs):
+                await whatsapp_envio.enviar_arquivo(cfg, phone, b, f"avalieimob-{pid}-{i + 1}.png", "image/png",
+                                                    legenda=(legenda if i == 0 else ""), referencia=f"Post {pid}")
+                enviadas += 1
+            if legenda:
+                await whatsapp_envio.enviar_texto(cfg, phone, legenda, referencia=f"Post {pid}")
+        elif provider == "meta":
             if not cfg.get("meta_phone_number_id") or not cfg.get("meta_access_token"):
                 raise HTTPException(400, "Meta WhatsApp não configurada")
             for i, b in enumerate(imgs):
