@@ -228,7 +228,7 @@ const GarantiasList = () => {
     if (!phone) return;
     try {
       const res = await garantiasAPI.enviarWhatsApp(g.id, phone.trim());
-      toast({ title: `Laudo enviado via ${res.provider === 'meta' ? 'Meta' : 'Z-API'}!` });
+      toast({ title: `Laudo enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
       load();
     } catch (e) {
       const detail = e.response?.data?.detail || '';

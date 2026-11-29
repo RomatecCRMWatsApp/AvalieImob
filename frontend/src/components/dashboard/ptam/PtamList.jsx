@@ -263,7 +263,7 @@ const PtamList = () => {
     if (!phone) return;
     try {
       const res = await ptamExtrasAPI.enviarWhatsApp(p.id, phone.trim());
-      toast({ title: `Laudo enviado via ${res.provider === 'meta' ? 'Meta' : 'Z-API'}!` });
+      toast({ title: `Laudo enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
     } catch (e) {
       const detail = e.response?.data?.detail || '';
       // Se integração não configurada, abre wa.me como fallback
@@ -407,7 +407,7 @@ const PtamList = () => {
       setEnviando(true);
       try {
         const res = await ptamExtrasAPI.enviarWhatsAppLink(ptam.id, num);
-        toast({ title: `Link enviado via ${res.provider === 'meta' ? 'Meta' : 'Z-API'}!` });
+        toast({ title: `Link enviado via ${res.provider === 'romatec_oficial' ? 'WhatsApp oficial da Romatec' : res.provider === 'meta' ? 'Meta' : 'Z-API'}!`, description: res.aviso || undefined });
         onClose();
       } catch (e) {
         const detail = e.response?.data?.detail || '';
