@@ -34,6 +34,12 @@ ZAPI_BASE = "https://api.z-api.io"
 _ZAPI_INLINE_MAX_BYTES = 5 * 1024 * 1024  # 5 MB crus → ~6,7 MB em base64
 
 
+def _sem_extensao(nome: str) -> str:
+    import os as _os
+    base, ext = _os.path.splitext(str(nome or "documento"))
+    return base if ext and len(ext) <= 5 else str(nome or "documento")
+
+
 def _upload_para_url(data: bytes, content_type: str, filename: str) -> Optional[str]:
     """Sobe `data` no R2 e devolve uma URL pública, ou None se o R2 estiver
     indisponível. Usado para contornar o limite de tamanho (413) do endpoint
@@ -80,7 +86,9 @@ async def _postar_documento(
         return {
             "phone": phone_n,
             "document": doc_field,
-            "fileName": filename,
+            # A Z-API acrescenta a extensão sozinha (rota /send-document/{ext}):
+            # mandar "x.pdf" virava "x.pdf.pdf" no WhatsApp do cliente.
+            "fileName": _sem_extensao(filename),
             "caption": caption,
         }
 
