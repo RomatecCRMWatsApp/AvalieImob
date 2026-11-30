@@ -28,6 +28,15 @@ from dependencies import get_active_subscriber
 from services.contrato_exclusividade_assinatura import gerar_token
 
 logger = logging.getLogger("romatec")
+
+
+async def _verif_facial(payload):
+    """Selfie × documento (opcional, com consentimento). Nunca bloqueia a assinatura."""
+    from services import rosto as _ROSTO
+    try:
+        return await asyncio.to_thread(_ROSTO.verificar_payload, payload)
+    except Exception:  # noqa: BLE001
+        return None
 limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter(prefix="/assinatura-cliente", tags=["Assinatura Cliente"])
@@ -585,6 +594,7 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
         "signatarios.$.assinado_em": datetime.utcnow(),
         "signatarios.$.ip": ip, "signatarios.$.user_agent": ua,
         "signatarios.$.dispositivo_id": _disp_req(request),
+        "signatarios.$.verificacao_facial": await _verif_facial(payload),
         "signatarios.$.geo_lat": payload.get("geo_lat"),
         "signatarios.$.geo_lng": payload.get("geo_lng"),
         "signatarios.$.traco_b64": traco_b64,
@@ -657,6 +667,7 @@ async def _processar_carimbo(db, sessao: dict):
             "traco_png": png, "ip": s.get("ip"), "geo_lat": s.get("geo_lat"),
             "geo_lng": s.get("geo_lng"), "user_agent": s.get("user_agent"),
             "dispositivo_id": s.get("dispositivo_id"),
+            "verificacao_facial": s.get("verificacao_facial"),
             "assinado_em": s.get("assinado_em"),
         })
     cfg = None

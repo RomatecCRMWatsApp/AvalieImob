@@ -115,6 +115,14 @@ def carimbar_traco_em_pagina(pdf_bytes: bytes, pagina_idx: int,
     return out.getvalue()
 
 
+def _linha_facial(v) -> str:
+    try:
+        from services.rosto import linha_autoria
+        return linha_autoria(v)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _folha_autoria(assinaturas: List[dict], doc_hash_placeholder: str = "") -> bytes:
     """Página A4 'Manifestação de Vontade e Autoria' com base legal + evidências por signatário."""
     from reportlab.lib import colors
@@ -154,6 +162,7 @@ def _folha_autoria(assinaturas: List[dict], doc_hash_placeholder: str = "") -> b
             f"{sig.get('geo_lng') if sig.get('geo_lng') is not None else '-'}  ·  "
             f"Dispositivo: {(sig.get('user_agent') or '-')[:90]}",
             f"Identificador do aparelho (estimado): {(sig.get('dispositivo_id') or '-')[:12]}",
+            *([_linha_facial(sig.get("verificacao_facial"))] if _linha_facial(sig.get("verificacao_facial")) else []),
             f"Hash do traço (SHA-256): {h_traco}",
         ]
         c.setFont("Helvetica", 8)

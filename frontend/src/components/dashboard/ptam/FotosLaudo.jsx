@@ -81,7 +81,7 @@ export default function FotosLaudo({ value, onChange, maxImages = 50, ptamId = n
         continue;
       }
       try {
-        const res = await uploadAPI.uploadImage(file);
+        const res = await uploadAPI.uploadImage(file, { borrarRostos: true });
         const pages = Array.isArray(res.pages) && res.pages.length
           ? res.pages
           : [{ id: res.id }];

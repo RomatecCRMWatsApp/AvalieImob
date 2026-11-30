@@ -87,10 +87,16 @@ def pagina_manifestacao_testemunhas(doc: dict, testemunhas: list) -> bytes:
                 geo = f"{t.get('geo_lat')}, {t.get('geo_lng')}"
             ua = str(t.get("user_agent") or "—")
             _idap = str(t.get("dispositivo_id") or "")[:12]
+            try:
+                from services.rosto import linha_autoria as _lf
+                _fac = _lf(t.get("verificacao_facial"))
+            except Exception:  # noqa: BLE001
+                _fac = ""
             disp = simpleSplit(f"Geolocalização: {geo}  ·  Dispositivo: {ua}"
-                               + (f"  ·  Identificador do aparelho (estimado): {_idap}" if _idap else ""), "Helvetica", 8, W - 2 * M)
+                               + (f"  ·  Identificador do aparelho (estimado): {_idap}" if _idap else "")
+                               + (f"  ·  {_fac}" if _fac else ""), "Helvetica", 8, W - 2 * M)
             yy = y - 0.78 * cm
-            for ln in disp[:2]:
+            for ln in disp[:4]:
                 c.drawString(M, yy, ln)
                 yy -= 0.34 * cm
             c.drawString(M, yy, f"Hash do traço (SHA-256): {t.get('hash_validacao') or '—'}")

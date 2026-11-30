@@ -17,6 +17,19 @@ const PerfilAvaliador = () => {
   const [form, setForm] = useState(EMPTY_PERFIL);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [conferindo, setConferindo] = useState(false);
+
+  const conferirRosto = async () => {
+    setConferindo(true);
+    try {
+      const r = await perfilAPI.conferirRosto();
+      setForm((f) => ({ ...f, verificacao_facial: r }));
+      toast({ title: r.rotulo ? r.rotulo.charAt(0).toUpperCase() + r.rotulo.slice(1) : 'Conferência concluída',
+        description: r.similaridade != null ? `Semelhança estimada: ${Math.round(r.similaridade * 100)}%` : undefined });
+    } catch (e) {
+      toast({ title: e?.response?.data?.detail || 'Não foi possível conferir agora.', variant: 'destructive' });
+    } finally { setConferindo(false); }
+  };
 
   useEffect(() => {
     (async () => {
@@ -90,6 +103,24 @@ const PerfilAvaliador = () => {
             <div className="flex-shrink-0">
               <p className="text-xs font-medium text-gray-500 mb-2">Foto de Perfil</p>
               <ImageUploader images={form.foto_perfil ? [form.foto_perfil] : []} onImagesChange={ids => set('foto_perfil', ids[0] || null)} maxImages={1} single label="" accept="image/jpeg,image/jpg,image/png,image/webp" />
+              {(() => {
+                const v = form.verificacao_facial;
+                const cor = v?.resultado === 'confere' ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : v?.resultado === 'nao_confere' ? 'bg-red-50 text-red-800 border-red-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200';
+                return v?.resultado ? (
+                  <div className={`mt-2 max-w-[200px] text-[11px] rounded-lg border px-2 py-1.5 ${cor}`}>
+                    {v.resultado === 'confere' ? '✓ ' : ''}{v.rotulo}
+                    {v.similaridade != null && ` (${Math.round(v.similaridade * 100)}%)`}
+                    <div className="opacity-70">estimado · {v.documento === 'cnh' ? 'CNH' : 'cartão CRECI'}</div>
+                  </div>
+                ) : null;
+              })()}
+              <button type="button" onClick={conferirRosto} disabled={conferindo || !form.foto_perfil}
+                className="mt-2 w-full max-w-[200px] min-h-[44px] text-xs font-semibold rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50">
+                {conferindo ? 'Conferindo…' : 'Conferir com o cartão CRECI'}
+              </button>
+              <p className="mt-1 max-w-[200px] text-[10px] text-gray-400">Salve o perfil com a foto antes. Compara o rosto da foto com o do cartão enviado em Configurações.</p>
             </div>
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Nome Completo" className="sm:col-span-2">

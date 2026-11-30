@@ -958,6 +958,7 @@ const Step5Objeto = ({ form, setForm }) => {
                 <ImageUploader
                   images={obj.fotos_imovel || []}
                   onImagesChange={(ids) => upd('fotos_imovel', ids)}
+                  borrarRostos
                   maxImages={20}
                   label="Fotos"
                   accept="image/jpeg,image/jpg,image/png,image/webp"

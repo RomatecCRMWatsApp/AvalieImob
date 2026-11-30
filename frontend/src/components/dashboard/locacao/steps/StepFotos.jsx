@@ -17,7 +17,7 @@ export const StepFotos = ({ form, setForm }) => {
     setUploading(true);
     try {
       const urls = await Promise.all(
-        files.map((f) => uploadAPI.uploadImage(f).then((r) => r.url || r.image_url || r.id))
+        files.map((f) => uploadAPI.uploadImage(f, { borrarRostos: true }).then((r) => r.url || r.image_url || r.id))
       );
       setForm((prev) => ({ ...prev, [field]: [...(prev[field] || []), ...urls] }));
     } catch {

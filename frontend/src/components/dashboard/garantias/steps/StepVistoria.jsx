@@ -46,6 +46,7 @@ const StepVistoria = ({ form, set }) => (
     <ImageUploader
       images={form.fotos}
       onImagesChange={(ids) => set('fotos', ids)}
+      borrarRostos
       maxImages={20}
       label={`Fotos da Vistoria (${form.fotos?.length || 0}/20 — mínimo 10)`}
       accept="image/jpeg,image/jpg,image/png,image/webp"

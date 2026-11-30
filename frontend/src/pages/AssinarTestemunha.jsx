@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { testemunhaPublicoAPI } from '../lib/api';
+import VerificacaoFacial, { payloadFacial } from '../components/common/VerificacaoFacial';
 
 const GREEN = '#0C3320';
 const GOLD = '#C9A84C';
@@ -14,6 +15,7 @@ export default function AssinarTestemunha() {
   const [erro, setErro] = useState('');
   const [loading, setLoading] = useState(true);
   const [concordo, setConcordo] = useState(false);
+  const [facial, setFacial] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [ok, setOk] = useState(false);
   const canvasRef = useRef(null);
@@ -80,7 +82,8 @@ export default function AssinarTestemunha() {
         await testemunhaPublicoAPI.enviarDocumento(token, { tipo: docTipo, frente_base64: frente, verso_base64: verso });
       }
       const assinatura_base64 = canvasRef.current.toDataURL('image/png');
-      await testemunhaPublicoAPI.assinar(token, { assinatura_base64, concordo: true });
+      const fac = payloadFacial({ ...facial, documento_base64: facial.documento_base64 || frente });
+      await testemunhaPublicoAPI.assinar(token, { ...fac, assinatura_base64, concordo: true });
       setOk(true);
     } catch (e) {
       setErro(e?.response?.data?.detail || 'Não foi possível registrar a assinatura.');
@@ -166,6 +169,7 @@ export default function AssinarTestemunha() {
             onTouchStart={start} onTouchMove={move} onTouchEnd={end} />
           <button onClick={limpar} style={{ marginTop: 6, fontSize: 13, color: '#64748b', background: 'none', border: 'none' }}>Limpar</button>
 
+          <VerificacaoFacial valor={facial} onChange={setFacial} />
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '10px 0', fontSize: 13, color: '#334155' }}>
             <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)} style={{ width: 20, height: 20, accentColor: GREEN }} />
             <span>Declaro, como testemunha, que li e concordo em assinar eletronicamente este documento (MP 2.200-2/2001 · Lei 14.063/2020). Autorizo o registro de data/hora, IP e de um identificador estimado do aparelho como evidência de autoria e para a segurança do documento.</span>

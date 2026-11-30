@@ -139,6 +139,7 @@ async def processar_carimbo(db, sessao: dict) -> dict:
                 "ip": s.get("ip"), "geo_lat": s.get("geo_lat"), "geo_lng": s.get("geo_lng"),
                 "user_agent": s.get("user_agent"),
                 "dispositivo_id": s.get("dispositivo_id"),
+                "verificacao_facial": s.get("verificacao_facial"),
                 "assinado_em": _parse_dt(s.get("assinado_em")) or datetime.now(timezone.utc),
                 "posicoes": pos,
             })

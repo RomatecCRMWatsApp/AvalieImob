@@ -91,6 +91,12 @@ export default function Privacidade() {
             <p>Como o identificador é aproximado, ele serve só como evidência e alerta: <strong>nunca bloqueia, sozinho, o seu cadastro, acesso ou assinatura</strong>. Você pode pedir informações ou a eliminação pelo formulário abaixo.</p>
           </Secao>
 
+          <Secao titulo="Rostos em fotos e verificação facial">
+            <p><strong>Fotos de imóveis e vistorias:</strong> quando uma foto do imóvel mostra pessoas (moradores, vizinhos, crianças), o sistema borra os rostos automaticamente antes de a foto entrar no laudo. Documentos (CNH, RG, certidões) nunca são alterados.</p>
+            <p><strong>Selfie na assinatura (opcional):</strong> quem assina um documento pode, se quiser, enviar uma selfie e a foto do documento para confirmar a identidade. Rosto é dado sensível (LGPD, art. 11): só fazemos a comparação com o seu consentimento específico, as fotos não são guardadas e fica registrado apenas o resultado estimado (por exemplo, "rosto confere com o documento"). Recusar não impede a assinatura.</p>
+            <p><strong>Avaliador:</strong> o próprio avaliador pode conferir se a foto do perfil bate com a do cartão do CRECI. Guardamos só o resultado.</p>
+          </Secao>
+
           <Secao titulo="Cookies e medição">
             {temTrackers ? (
               <p>Ferramentas de medição só são carregadas se você permitir. <button type="button" onClick={abrirPreferencias} className="underline font-semibold" style={{ color: VERDE }}>Ver ou mudar minhas preferências</button></p>

@@ -569,6 +569,9 @@ export const perfilAPI = {
   // Certificado CNAI — miniatura no currículo do PTAM
   setCertificadoCnai: (data) =>
     api.put('/perfil-avaliador/certificado-cnai', data).then(r => r.data),
+  // Compara a foto do perfil com o rosto do cartão CRECI (ou CNH enviada) — selo estimado
+  conferirRosto: (documento_base64) =>
+    api.post('/perfil-avaliador/conferir-rosto', documento_base64 ? { documento_base64 } : {}).then(r => r.data),
   // Assinatura gráfica do RT — carimbada no Memorial do Geo Urbano (PNG transparente)
   setAssinaturaTecnico: (assinatura_b64) =>
     api.put('/perfil-avaliador/assinatura-tecnico', { assinatura_b64 }).then(r => r.data),
@@ -588,11 +591,13 @@ export const testemunhasAPI = {
 
 // ---- Upload de imagens
 export const uploadAPI = {
-  uploadImage: (file) => {
+  // opts.borrarRostos: borra rostos (fotos do imóvel/vistoria — LGPD). Nunca em documentos.
+  uploadImage: (file, opts = {}) => {
     const formData = new FormData();
     formData.append('file', file);
     return api.post('/upload/image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      params: opts.borrarRostos ? { borrar_rostos: true } : undefined,
     }).then(r => r.data);
   },
   getImageUrl: (imageId) => `${API_BASE}/upload/image/${imageId}`,

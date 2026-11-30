@@ -76,6 +76,7 @@ async def processar_carimbo(db, doc: dict):
             "traco_png": png, "ip": s.get("ip"), "geo_lat": s.get("geo_lat"),
             "geo_lng": s.get("geo_lng"), "user_agent": s.get("user_agent"),
             "dispositivo_id": s.get("dispositivo_id"),
+            "verificacao_facial": s.get("verificacao_facial"),
             "assinado_em": s.get("assinado_em"), "posicoes": s.get("posicoes") or [],
         })
     final, _h = await asyncio.to_thread(carimbar_multi, base, sigs)

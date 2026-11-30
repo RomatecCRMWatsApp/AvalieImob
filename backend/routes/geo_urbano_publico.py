@@ -17,6 +17,15 @@ from services import r2_storage
 from services.geo_urbano import assinatura_proprietario as PROP
 
 logger = logging.getLogger("romatec")
+
+
+async def _verif_facial(payload):
+    """Selfie × documento (opcional, com consentimento). Nunca bloqueia a assinatura."""
+    from services import rosto as _ROSTO
+    try:
+        return await asyncio.to_thread(_ROSTO.verificar_payload, payload)
+    except Exception:  # noqa: BLE001
+        return None
 limiter = Limiter(key_func=get_remote_address)
 router_publico = APIRouter(prefix="/publico/geo-urbano", tags=["Geo Urbano Público"])
 
@@ -104,6 +113,7 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
     upd = {
         "status": "assinado", "assinado_em": _agora().isoformat(),
         "ip": ip, "user_agent": ua, "dispositivo_id": _disp_req(request),
+        "verificacao_facial": await _verif_facial(p),
         "geo_lat": p.get("geo_lat"), "geo_lng": p.get("geo_lng"),
         "traco_b64": traco_b64,
         "tipo_assinatura": tipo, "nome_assinante": nome or sig.get("nome"),

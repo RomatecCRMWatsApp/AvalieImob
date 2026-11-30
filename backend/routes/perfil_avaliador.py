@@ -238,3 +238,51 @@ async def completude(uid: str = Depends(get_current_user_id), db=Depends(get_db)
 
     return calcular(perfil, tem_logo=tem_logo, tem_certificado_icp=tem_cert,
                     integracoes=integ)
+
+
+# ── Conferência facial: foto do perfil × cartão CRECI (ou CNH enviada na hora) ──
+async def _bytes_da_foto(db, ref) -> Optional[bytes]:
+    """foto_perfil pode ser id de db.images, data-URI ou URL /api/upload/image/{id}."""
+    import base64
+    from services import image_store
+    r = str(ref or "")
+    if not r:
+        return None
+    if r.startswith("data:"):
+        try:
+            return base64.b64decode(r.split(",", 1)[1])
+        except Exception:  # noqa: BLE001
+            return None
+    img_id = r.rstrip("/").split("/")[-1]
+    doc = await db.images.find_one({"id": img_id})
+    return await image_store.bytes_do_doc(doc) if doc else None
+
+
+@router.post("/perfil-avaliador/conferir-rosto")
+async def conferir_rosto(body: dict, uid: str = Depends(get_current_user_id), db=Depends(get_db)):
+    """Compara o rosto da foto do perfil com o do cartão CRECI (frente) ou com uma
+    foto da CNH enviada no corpo (`documento_base64`). Grava só o RESULTADO
+    (estimado) — nem imagem nem vetor do rosto. Não bloqueia nada: é um selo."""
+    import asyncio
+    from fastapi import HTTPException
+    from services import rosto as ROSTO
+    perfil = await db.perfil_avaliador.find_one({"user_id": uid}) or {}
+    foto = await _bytes_da_foto(db, perfil.get("foto_perfil"))
+    if not foto:
+        raise HTTPException(status_code=422, detail="Envie primeiro a sua foto de perfil (Meu Currículo).")
+    doc_b64 = (body or {}).get("documento_base64")
+    origem = "cnh"
+    if not doc_b64:
+        paginas = perfil.get("cartao_regularidade_paginas_b64") or []
+        doc_b64 = (paginas[0] if paginas else None) or perfil.get("cartao_regularidade_b64")
+        origem = "cartao_creci"
+    documento = ROSTO._b64_para_bytes(doc_b64)
+    if not documento:
+        raise HTTPException(status_code=422, detail="Envie o cartão do CRECI em Configurações ou uma foto da sua CNH.")
+    if not ROSTO.disponivel():
+        raise HTTPException(status_code=503, detail="Verificação facial indisponível no servidor no momento.")
+    r = await asyncio.to_thread(ROSTO.comparar, foto, documento, False)
+    resultado = {"resultado": r["resultado"], "rotulo": r["rotulo"], "similaridade": r["similaridade"],
+                 "documento": origem, "em": datetime.utcnow().isoformat()}
+    await db.perfil_avaliador.update_one({"user_id": uid}, {"$set": {"verificacao_facial": resultado}}, upsert=True)
+    return resultado

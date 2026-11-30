@@ -2,6 +2,36 @@
   "_leia_me": "Notas de atualizacao que viram o AVISO no sistema. Regra: a cada release, ANTES do commit, acrescente a entrada no topo de 'releases' (ver CLAUDE.md, passo 7). Itens com publico='interno' (painel administrativo ou ajuste tecnico) NAO geram aviso para ninguem - ficam so registrados aqui. Tipos: novo | melhoria | correcao. Escreva o texto COM ACENTOS: ele vai direto para a tela do cliente.",
   "releases": [
     {
+      "versao": "1.4.1606",
+      "build": 1606,
+      "data": "2026-11-30",
+      "itens": [
+        {
+          "modulo": "Fotos do laudo e da vistoria",
+          "tipo": "novo",
+          "texto": "Rostos de pessoas que aparecem nas fotos do imóvel (PTAM, vistoria, contratos, garantias, locação) são borrados automaticamente, mantendo GPS e data da foto.",
+          "rota": "/dashboard/ptam"
+        },
+        {
+          "modulo": "Assinaturas por WhatsApp",
+          "tipo": "novo",
+          "texto": "Quem assina pode, se quiser, confirmar a identidade com selfie e foto do documento; o resultado aparece na folha de autoria."
+        },
+        {
+          "modulo": "Meu Currículo",
+          "tipo": "novo",
+          "texto": "Botão para conferir se a sua foto de perfil bate com o rosto do cartão do CRECI.",
+          "rota": "/dashboard/curriculo"
+        },
+        {
+          "modulo": "Privacidade",
+          "tipo": "melhoria",
+          "texto": "A página de privacidade explica o desfoque de rostos e a verificação facial opcional.",
+          "rota": "/privacidade"
+        }
+      ]
+    },
+    {
       "versao": "1.4.1604",
       "build": 1604,
       "data": "2026-11-30",

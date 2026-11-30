@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { geoUrbanoPublicoAPI } from '../lib/api';
+import VerificacaoFacial, { payloadFacial } from '../components/common/VerificacaoFacial';
 
 const GREEN = '#0C3320';
 const GOLD = '#C9A84C';
@@ -38,6 +39,7 @@ export default function AssinarGeoUrbano() {
   const [cpf, setCpf] = useState('');
   const [fonte, setFonte] = useState('DancingScript');
   const [concordo, setConcordo] = useState(false);
+  const [facial, setFacial] = useState({});
   const [geo, setGeo] = useState({ lat: null, lng: null });
   const [enviando, setEnviando] = useState(false);
   const [okFinal, setOkFinal] = useState(null);
@@ -87,7 +89,7 @@ export default function AssinarGeoUrbano() {
     if (modo === 'digitada' && !fonte) { setErro('Escolha um estilo de assinatura.'); return; }
     setEnviando(true); setErro('');
     try {
-      const base = { concordo: true, geo_lat: geo.lat, geo_lng: geo.lng, nome_assinante: nome.trim(), cpf_assinante: limparCpf(cpf) };
+      const base = { ...payloadFacial(facial), concordo: true, geo_lat: geo.lat, geo_lng: geo.lng, nome_assinante: nome.trim(), cpf_assinante: limparCpf(cpf) };
       const payload = modo === 'digitada'
         ? { ...base, tipo_assinatura: 'digitada', fonte_assinatura: fonte }
         : { ...base, tipo_assinatura: 'desenhada', traco_base64: canvasRef.current.toDataURL('image/png') };
@@ -198,6 +200,7 @@ export default function AssinarGeoUrbano() {
             </>
           )}
 
+          <VerificacaoFacial valor={facial} onChange={setFacial} />
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '12px 0', fontSize: 13, color: '#334155' }}>
             <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)} style={{ width: 20, height: 20, accentColor: GREEN }} />
             <span>Li e concordo em assinar eletronicamente os documentos acima (MP 2.200-2/2001 · Lei 14.063/2020). Autorizo o registro de nome, CPF, data/hora, IP, localização e de um identificador estimado do aparelho como evidência de autoria e para a segurança do documento.</span>

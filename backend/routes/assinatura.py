@@ -316,6 +316,7 @@ async def _pdf_cliente_assinado(db, doc: dict, tipo_doc: str = "contrato") -> Op
                     "traco_png": png, "ip": s.get("ip"), "geo_lat": s.get("geo_lat"),
                     "geo_lng": s.get("geo_lng"), "user_agent": s.get("user_agent"),
                     "dispositivo_id": s.get("dispositivo_id"),
+                    "verificacao_facial": s.get("verificacao_facial"),
                     "assinado_em": s.get("assinado_em"),
                 })
             roles_anc = [a.get("role") for a in (d.get("ancoras") or [])]

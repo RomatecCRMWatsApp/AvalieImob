@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { documentosExternosPublicoAPI } from '../lib/api';
+import VerificacaoFacial, { payloadFacial } from '../components/common/VerificacaoFacial';
 
 const VERDE = '#0B6E4F';
 const DOURADO = '#B8860B';
@@ -34,6 +35,7 @@ export default function AssinarDocExt() {
   const [info, setInfo] = useState(null);
   const [erro, setErro] = useState('');
   const [concordo, setConcordo] = useState(false);
+  const [facial, setFacial] = useState({});
   const [modo, setModo] = useState('digitada'); // 'digitada' | 'desenhada'
   const [nome, setNome] = useState('');
   const [cpf, setCpf] = useState('');
@@ -115,7 +117,7 @@ export default function AssinarDocExt() {
     if (modo === 'digitada' && !fonte) { setErro('Escolha um estilo de assinatura.'); return; }
     setErro(''); setEstado('enviando');
     try {
-      const base = { concordo: true, geo_lat: geo.lat, geo_lng: geo.lng, nome_assinante: nome.trim(), cpf_assinante: limparCpf(cpf) };
+      const base = { ...payloadFacial(facial), concordo: true, geo_lat: geo.lat, geo_lng: geo.lng, nome_assinante: nome.trim(), cpf_assinante: limparCpf(cpf) };
       const payload = modo === 'digitada'
         ? { ...base, tipo_assinatura: 'digitada', fonte_assinatura: fonte }
         : { ...base, tipo_assinatura: 'desenhada', traco_base64: canvasRef.current.toDataURL('image/png') };
@@ -238,6 +240,7 @@ export default function AssinarDocExt() {
           </>
         )}
 
+        <VerificacaoFacial valor={facial} onChange={setFacial} escuro />
         <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, fontSize: 13.5, lineHeight: 1.4 }}>
           <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)}
             style={{ width: 22, height: 22, marginTop: 1, flexShrink: 0, accentColor: VERDE }} />

@@ -14,6 +14,15 @@ from dependencies import get_active_subscriber
 from services import testemunha_service as TS
 
 logger = logging.getLogger("romatec")
+
+
+async def _verif_facial(payload):
+    """Selfie × documento (opcional, com consentimento). Nunca bloqueia a assinatura."""
+    from services import rosto as _ROSTO
+    try:
+        return await asyncio.to_thread(_ROSTO.verificar_payload, payload)
+    except Exception:  # noqa: BLE001
+        return None
 limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter(prefix="/testemunhas-assinatura", tags=["Testemunhas (assinatura)"])
@@ -172,4 +181,5 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
     if not (payload or {}).get("concordo"):
         raise HTTPException(status_code=422, detail="É necessário concordar para assinar.")
     traco = (payload or {}).get("assinatura_base64") or (payload or {}).get("traco_base64") or ""
-    return await TS.assinar(db, token, traco, ip, ua, dispositivo=_disp_req(request))
+    return await TS.assinar(db, token, traco, ip, ua, dispositivo=_disp_req(request),
+                            verificacao_facial=await _verif_facial(payload))

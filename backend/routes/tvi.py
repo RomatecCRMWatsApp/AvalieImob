@@ -1,4 +1,5 @@
 # @module routes.tvi — CRUD do Kit TVI (Termo de Vistoria de Imóvel)
+import asyncio
 import base64
 import logging
 import uuid
@@ -241,6 +242,7 @@ async def add_photos(
     gps_lng: Optional[float] = Form(None),
     timestamp: Optional[str] = Form(None),
     client_photo_id: Optional[str] = Form(None),
+    borrar_rostos: bool = Form(True),
     uid: str = Depends(get_active_subscriber),
     db=Depends(get_db),
 ):
@@ -276,9 +278,24 @@ async def add_photos(
             invalid_files += 1
             continue
         img_id = str(uuid.uuid4())
+        # Rostos de moradores/vizinhos borrados (LGPD); GPS/data da foto preservados.
+        extra_img = None
+        if borrar_rostos and detected_content_type in ("image/jpeg", "image/png"):
+            from services import rosto as ROSTO
+            fmt = "PNG" if detected_content_type == "image/png" else "JPEG"
+            borrada, n_rostos = await asyncio.to_thread(ROSTO.borrar_rostos, data, fmt)
+            if n_rostos:
+                original_id = str(uuid.uuid4())
+                await image_store.salvar_imagem(
+                    db, uid, data, detected_content_type,
+                    normalize_filename(f.filename, fallback="foto"), image_id=original_id,
+                    extra={"is_original_rostos": True})
+                data = borrada
+                extra_img = {"rostos_borrados": n_rostos, "original_id": original_id}
         await image_store.salvar_imagem(
             db, uid, data, detected_content_type,
             normalize_filename(f.filename, fallback="foto"), image_id=img_id,
+            **({"extra": extra_img} if extra_img else {}),
         )
         url = f"/api/upload/image/{img_id}"
         photo = VistoriaPhoto(

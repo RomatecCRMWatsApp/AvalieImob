@@ -14,6 +14,7 @@ const ImageUploader = ({
   accept = 'image/jpeg,image/jpg,image/png,image/webp,application/pdf',
   single = false,
   previewClass = 'h-40',   // altura do preview no modo single (override p/ planta baixa)
+  borrarRostos = false,    // fotos do imóvel/vistoria: borra rostos (LGPD). NUNCA em documentos.
 }) => {
   const { toast } = useToast();
   const inputRef = useRef(null);
@@ -72,13 +73,15 @@ const ImageUploader = ({
     setUploading(true);
     const newIds = [];
     const newTypes = {};
+    let totalRostos = 0;
     for (const file of toUpload) {
       if (file.size > 5 * 1024 * 1024) {
         toast({ title: 'Arquivo muito grande. Máximo: 5MB', variant: 'destructive' });
         continue;
       }
       try {
-        const res = await uploadAPI.uploadImage(file);
+        const res = await uploadAPI.uploadImage(file, { borrarRostos });
+        if (res.rostos_borrados) totalRostos += res.rostos_borrados;
         // PDF é convertido no backend em N páginas (1 imagem por página). Para
         // imagem única, `pages` tem 1 item. Empilha todos os ids retornados.
         const pages = Array.isArray(res.pages) && res.pages.length
@@ -97,6 +100,9 @@ const ImageUploader = ({
       }
     }
     setUploading(false);
+    if (totalRostos > 0) {
+      toast({ title: `${totalRostos} rosto(s) borrado(s) automaticamente`, description: 'Proteção de dados (LGPD). GPS e data da foto foram mantidos.' });
+    }
     if (newIds.length > 0) {
       setContentTypes((prev) => ({ ...prev, ...newTypes }));
       onImagesChange(single ? newIds : [...images, ...newIds]);

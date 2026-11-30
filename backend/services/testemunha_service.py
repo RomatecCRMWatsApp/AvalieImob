@@ -508,7 +508,7 @@ async def localizar_por_token(db, token: str):
 
 
 async def assinar(db, token: str, traco_b64: str, ip: str = "", ua: str = "",
-                  dispositivo: str = None) -> dict:
+                  dispositivo: str = None, verificacao_facial: dict = None) -> dict:
     modulo, doc, t = await localizar_por_token(db, token)
     if t.get("status") == "assinado":
         raise HTTPException(status_code=409, detail="Esta testemunha já assinou.")
@@ -523,6 +523,7 @@ async def assinar(db, token: str, traco_b64: str, ip: str = "", ua: str = "",
     t["ip"] = (ip or "")[:64]
     t["user_agent"] = (ua or "")[:255]
     t["dispositivo_id"] = dispositivo
+    t["verificacao_facial"] = verificacao_facial
     t["traco_b64"] = traco_b64.split(",", 1)[1]
     t["hash_validacao"] = hashlib.sha256(f"{token}{t.get('cpf')}{agora.isoformat()}".encode()).hexdigest()
 

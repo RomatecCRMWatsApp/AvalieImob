@@ -14,6 +14,15 @@ from db import get_db
 from services.documento_externo_service import COL, atualizar_status, processar_carimbo
 
 logger = logging.getLogger("romatec")
+
+
+async def _verif_facial(payload):
+    """Selfie × documento (opcional, com consentimento). Nunca bloqueia a assinatura."""
+    from services import rosto as _ROSTO
+    try:
+        return await asyncio.to_thread(_ROSTO.verificar_payload, payload)
+    except Exception:  # noqa: BLE001
+        return None
 limiter = Limiter(key_func=get_remote_address)
 router_publico = APIRouter(prefix="/publico/documentos-externos", tags=["Documentos Externos Público"])
 
@@ -96,6 +105,7 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
         "signatarios.$.status": "assinado", "signatarios.$.assinado_em": datetime.utcnow(),
         "signatarios.$.ip": ip, "signatarios.$.user_agent": ua,
         "signatarios.$.dispositivo_id": _disp_req(request),
+        "signatarios.$.verificacao_facial": await _verif_facial(payload),
         "signatarios.$.geo_lat": payload.get("geo_lat"), "signatarios.$.geo_lng": payload.get("geo_lng"),
         "signatarios.$.traco_b64": traco_b64,
         "signatarios.$.tipo_assinatura": tipo,

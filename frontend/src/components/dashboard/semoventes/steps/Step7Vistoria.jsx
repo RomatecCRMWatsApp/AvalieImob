@@ -64,6 +64,7 @@ const Step7Vistoria = ({ form, set }) => (
       <ImageUploader
         images={form.fotos || []}
         onImagesChange={(ids) => set('fotos', ids)}
+        borrarRostos
         maxImages={60}
         label=""
       />

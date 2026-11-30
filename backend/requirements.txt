@@ -65,3 +65,9 @@ pdfplumber>=0.11.4     # parse do Memorial/CCIR (pdfminer.six puro, sem deps de 
 pyshp>=2.3.1           # Shapefile SIRGAS 2000/EPSG:4674 (pure-python)
 shapely>=2.0.0         # validação geométrica da poligonal (wheels trazem o GEOS)
 pyproj>=3.6.0          # motor geodésico SIG-RI/ONR: UTM↔geodésica + área/perímetro GRS80 (PROJ nos wheels)
+# Análise facial (services/rosto.py): borrar rostos nas fotos, selfie × documento.
+# uniface é instalado no Dockerfile com --no-deps (ele pede opencv-python "com tela",
+# que exige libGL no container; aqui usamos a versão headless).
+onnxruntime>=1.17,<2
+opencv-python-headless>=4.8
+scikit-image>=0.24

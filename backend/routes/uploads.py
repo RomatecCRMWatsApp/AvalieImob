@@ -4,7 +4,7 @@
 import asyncio
 import logging
 import uuid
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 
 from db import get_db
@@ -25,7 +25,9 @@ MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 @router.post("/upload/image")
-async def upload_image(file: UploadFile = File(...), uid: str = Depends(get_active_subscriber), db=Depends(get_db)):
+async def upload_image(file: UploadFile = File(...),
+                       borrar_rostos: bool = Query(False, description="Borra rostos (fotos do imóvel/vistoria — LGPD)"),
+                       uid: str = Depends(get_active_subscriber), db=Depends(get_db)):
     declared_content_type = (file.content_type or "").lower()
     if declared_content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(status_code=400, detail=f"Tipo de arquivo não permitido: {declared_content_type}.")
@@ -97,8 +99,27 @@ async def upload_image(file: UploadFile = File(...), uid: str = Depends(get_acti
             "pages": pages,
         }
 
+    # ── Borrar rostos (só quando o uploader pede: fotos do imóvel/vistoria) ─────
+    # NUNCA em documentos (CNH, RG, certidão): o uploader de documento não manda a flag.
+    # O original fica guardado (oculto, só o dono acessa pelo id) para desfazer um
+    # desfoque errado; a foto que vai para o laudo é a borrada.
+    extra_img = None
+    rostos_borrados = 0
+    if borrar_rostos and detected_content_type in ("image/jpeg", "image/png"):
+        from services import rosto as ROSTO
+        fmt = "PNG" if detected_content_type == "image/png" else "JPEG"
+        borrada, rostos_borrados = await asyncio.to_thread(ROSTO.borrar_rostos, data, fmt)
+        if rostos_borrados:
+            original_id = str(uuid.uuid4())
+            await image_store.salvar_imagem(
+                db, uid, data, detected_content_type, nome, image_id=original_id,
+                extra={"is_original_rostos": True})
+            data = borrada
+            extra_img = {"rostos_borrados": rostos_borrados, "original_id": original_id}
+
     # ── Imagem direta (JPG/PNG/WebP): armazena no R2 (fallback base64) ───────────
-    doc = await image_store.salvar_imagem(db, uid, data, detected_content_type, nome)
+    doc = await image_store.salvar_imagem(db, uid, data, detected_content_type, nome,
+                                          **({"extra": extra_img} if extra_img else {}))
     image_id = doc["id"]
     logger.info("Image uploaded: id=%s user=%s size=%d r2=%s", image_id, uid, len(data), bool(doc.get("r2_key")))
     url = f"/api/upload/image/{image_id}"
@@ -107,6 +128,7 @@ async def upload_image(file: UploadFile = File(...), uid: str = Depends(get_acti
         "url": url,
         "content_type": detected_content_type,
         "convertido": False,
+        "rostos_borrados": rostos_borrados,
         "page_count": 1,
         "pages": [{"id": image_id, "url": url, "content_type": detected_content_type, "page": 1}],
     }
