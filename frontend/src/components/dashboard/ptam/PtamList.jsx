@@ -16,6 +16,7 @@ import PTAMStatusBadge from './PTAMStatusBadge';
 import { fmtDataHora } from '../../../utils/datasServidor';
 import LinhaDoTempoEvidencias from '../../common/LinhaDoTempoEvidencias';
 import { viaWhatsapp, descricaoEnvio } from '../../../lib/whatsappEnvio';
+import EnvioWhatsAppModal from '../../common/EnvioWhatsAppModal';
 
 // Resolve a URL da primeira foto do imóvel (itens podem ser string-id, url ou dict).
 function primeiraFotoUrl(p) {
@@ -259,28 +260,12 @@ const PtamList = () => {
 
   // Envio direto via Z-API ou Meta (provedor configurado em Configurações).
   // Faz fallback pra wa.me se a integração não estiver configurada.
-  const enviarWhatsApp = async (p) => {
-    const phone = window.prompt('WhatsApp do destinatário (com DDI+DDD, só dígitos):', '55');
-    if (!phone) return;
-    try {
-      const res = await ptamExtrasAPI.enviarWhatsApp(p.id, phone.trim());
-      toast({ title: `Laudo enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
-    } catch (e) {
-      const detail = e.response?.data?.detail || '';
-      // Se integração não configurada, abre wa.me como fallback
-      if (detail.includes('não configurada') || detail.includes('Cadastre')) {
-        const link = `${window.location.origin}/laudo/${p.link_publico_token || ''}`;
-        const texto = `Segue o laudo PTAM ${p.numero_ptam || p.number}` + (p.link_publico_ativo ? `\n${link}` : '');
-        const url = `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`;
-        toast({
-          title: 'Z-API/Meta não configurados',
-          description: 'Abrindo no WhatsApp Web (modo manual). Configure em Configurações → Integrações.',
-        });
-        window.open(url, '_blank');
-      } else {
-        toast({ title: detail || 'Erro ao enviar WhatsApp', variant: 'destructive' });
-      }
-    }
+  const [waEnvio, setWaEnvio] = useState(null); // PTAM em envio (janela de confirmação)
+  const enviarWhatsApp = (p) => setWaEnvio(p);
+  const fallbackManualLaudo = (p, phone) => {
+    const link = `${window.location.origin}/laudo/${p.link_publico_token || ''}`;
+    const texto = `Segue o laudo PTAM ${p.numero_ptam || p.number}` + (p.link_publico_ativo ? `\n${link}` : '');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(texto)}`, '_blank');
   };
 
   // Extrai a mensagem de erro real do backend. Como o responseType é 'blob',
@@ -390,6 +375,7 @@ const PtamList = () => {
     const [copied, setCopied] = useState(false);
     const [telefone, setTelefone] = useState('55');
     const [enviando, setEnviando] = useState(false);
+    const [retorno, setRetorno] = useState(null); // {ok, texto, extra}
 
     const copyLink = () => {
       navigator.clipboard.writeText(url);
@@ -402,14 +388,13 @@ const PtamList = () => {
     const shareWhatsApp = async () => {
       const num = (telefone || '').replace(/\D/g, '');
       if (num.length < 12) {
-        toast({ title: 'Informe o número com DDI + DDD', description: 'Ex.: 5599991811246', variant: 'destructive' });
+        setRetorno({ ok: false, texto: 'Número incompleto: use 55 + DDD + número. Ex.: 5599991811246' });
         return;
       }
-      setEnviando(true);
+      setEnviando(true); setRetorno(null);
       try {
         const res = await ptamExtrasAPI.enviarWhatsAppLink(ptam.id, num);
-        toast({ title: `Link enviado ${viaWhatsapp(res)}!`, description: descricaoEnvio(res) });
-        onClose();
+        setRetorno({ ok: true, texto: `Link enviado ${viaWhatsapp(res)} para ${num}.`, extra: descricaoEnvio(res) });
       } catch (e) {
         const detail = e.response?.data?.detail || '';
         if (detail.includes('não configurada') || detail.includes('Cadastre') || detail.includes('configurad')) {
@@ -417,7 +402,7 @@ const PtamList = () => {
           window.open(`https://wa.me/${num}?text=${encodeURIComponent(text)}`, '_blank');
           toast({ title: 'Z-API/Meta não configurados', description: 'Abrindo no WhatsApp Web (modo manual).' });
         } else {
-          toast({ title: detail || 'Erro ao enviar via WhatsApp', variant: 'destructive' });
+          setRetorno({ ok: false, texto: detail || 'Não foi possível enviar. Tente de novo.' });
         }
       } finally {
         setEnviando(false);
@@ -471,8 +456,16 @@ const PtamList = () => {
                 placeholder="55 99 99999-9999 (DDI + DDD)"
                 className="w-full bg-white border rounded px-3 py-2 text-sm"
               />
-              <p className="text-[11px] text-gray-400 mt-1">Deixe só "55" para escolher o contato na hora do envio.</p>
+              <p className="text-[11px] text-gray-400 mt-1">55 + DDD + número, só dígitos.</p>
             </div>
+
+            {retorno && (
+              <div role="alert" className={`rounded-lg border p-3 text-sm break-words ${retorno.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                <div className="font-semibold">{retorno.ok ? '✓ Enviado' : '✕ Não foi enviado'}</div>
+                <div>{retorno.texto}</div>
+                {retorno.extra && <div className="mt-1">{retorno.extra}</div>}
+              </div>
+            )}
 
             <div className="flex gap-2">
               <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white" onClick={shareWhatsApp} disabled={enviando}>
@@ -500,6 +493,14 @@ const PtamList = () => {
 
   return (
     <div className="space-y-6">
+      <EnvioWhatsAppModal
+        open={!!waEnvio}
+        titulo="Enviar laudo pelo WhatsApp"
+        descricao={waEnvio ? `PTAM ${waEnvio.numero_ptam || waEnvio.number || ''}` : ''}
+        onClose={() => setWaEnvio(null)}
+        onEnviar={async (num) => { const r = await ptamExtrasAPI.enviarWhatsApp(waEnvio.id, num); load(); return r; }}
+        onFallbackManual={(num) => fallbackManualLaudo(waEnvio, num)}
+      />
       {emailModal && (
         <EmailModal
           ptam={emailModal}
