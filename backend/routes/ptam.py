@@ -2278,6 +2278,14 @@ async def enviar_whatsapp(
     if whatsapp_envio.eh_oficial(cfg):
         import os as _os
         _tok = ptam.get("link_publico_token") if ptam.get("link_publico_ativo") else None
+        if not _tok and len(pdf_bytes or b"") > whatsapp_envio.WO.LIMITE_MIDIA_BYTES:
+            # Laudo grande demais p/ a ponte: cria o link público na hora e manda o link.
+            _tok = ptam.get("link_publico_token") or str(uuid.uuid4()).replace('-', '')
+            await db.ptam_documents.update_one({"id": pid, "user_id": uid}, {"$set": {
+                "link_publico_token": _tok, "link_publico_ativo": True,
+                "link_publico_criado_em": ptam.get("link_publico_criado_em") or datetime.utcnow(),
+                "updated_at": datetime.utcnow()}})
+            await link_tracking.registrar_evento(db, ptam, "gerado", canal="link")
         _base = _os.getenv("PUBLIC_BASE_URL", "https://www.romatecavalieimob.com.br").rstrip("/")
         try:
             resp = await whatsapp_envio.enviar_pdf(
