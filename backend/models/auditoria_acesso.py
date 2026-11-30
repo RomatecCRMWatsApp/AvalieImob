@@ -103,6 +103,11 @@ class AuditoriaUsuarioOut(BaseModel):
     canal_origem: str = "Direto"
     canal: str = "direto"
     em_trial: bool = False
+    # Aparelhos distintos que acessaram a conta (FingerprintJS) e alerta de
+    # teste grátis repetido no mesmo aparelho.
+    aparelhos: int = 0
+    trial_dispositivo_repetido: bool = False
+    trial_dispositivo_contas: List[str] = []
     checkout_iniciado_em: Optional[datetime] = None
     ultimo_evento_pagamento: Optional[EventoPagamentoResumo] = None
 
@@ -110,3 +115,4 @@ class AuditoriaUsuarioOut(BaseModel):
 class TimelineOut(BaseModel):
     acessos: List[Dict[str, Any]] = []
     pagamentos: List[Dict[str, Any]] = []
+    dispositivos: List[Dict[str, Any]] = []

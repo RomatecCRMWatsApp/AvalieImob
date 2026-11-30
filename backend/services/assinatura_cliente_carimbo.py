@@ -153,6 +153,7 @@ def _folha_autoria(assinaturas: List[dict], doc_hash_placeholder: str = "") -> b
             f"Geolocalização: {sig.get('geo_lat') if sig.get('geo_lat') is not None else '-'}, "
             f"{sig.get('geo_lng') if sig.get('geo_lng') is not None else '-'}  ·  "
             f"Dispositivo: {(sig.get('user_agent') or '-')[:90]}",
+            f"Identificador do aparelho (estimado): {(sig.get('dispositivo_id') or '-')[:12]}",
             f"Hash do traço (SHA-256): {h_traco}",
         ]
         c.setFont("Helvetica", 8)

@@ -79,6 +79,19 @@ async def register(request: Request, data: UserRegister, db=Depends(get_db)):
     # Mesmo formato do trial liberado pelo painel: plan_status=active + plan_expires;
     # o get_active_subscriber já expira sozinho quando a data passa.
     dias_trial = _dias_trial_cadastro()
+    # Teste grátis repetido no MESMO aparelho (FingerprintJS — services.dispositivo).
+    from services import dispositivo as DISP
+    disp_h = DISP.do_request(request)
+    if disp_h:
+        doc["dispositivos"] = [disp_h]
+        if dias_trial > 0 and DISP.modo_trial() != "desligado":
+            anteriores = await DISP.contas_com_trial_no_dispositivo(db, disp_h)
+            if anteriores:
+                doc["trial_dispositivo_repetido"] = True
+                doc["trial_dispositivo_contas"] = [a.get("email") for a in anteriores]
+                # Só alerta: o identificador é estimado e nunca bloqueia sozinho.
+                logger.warning("Cadastro com teste grátis repetido no aparelho: %s (contas: %s)",
+                               data.email.lower(), doc["trial_dispositivo_contas"])
     if dias_trial > 0:
         agora = datetime.utcnow()
         expira = agora + timedelta(days=dias_trial)
@@ -95,6 +108,8 @@ async def register(request: Request, data: UserRegister, db=Depends(get_db)):
             doc[k] = v
     await db.users.insert_one(doc)
     token = create_token(user.id)
+    if disp_h:
+        await DISP.registrar(db, user.id, disp_h, "cadastro", request.headers.get("user-agent") or "")
     if getattr(data, "atendimento_sessao_id", None):
         from routes.atendimento import marcar_conversao
         await marcar_conversao(db, data.atendimento_sessao_id, user.id, user.email)
@@ -161,6 +176,9 @@ async def login(request: Request, data: UserLogin, db=Depends(get_db)):
         ip=(request.client.host if request and request.client else None),
         user_agent=(request.headers.get("user-agent") if request else None),
     )
+    from services import dispositivo as DISP
+    await DISP.registrar(db, u["id"], DISP.do_request(request), "login",
+                         request.headers.get("user-agent") or "")
     defaults = {"crea": "", "role": "user", "plan": "mensal", "plan_status": "inactive", "plan_expires": None, "company": "", "bio": "", "company_logo": None}
     pub = UserPublic(**{k: u.get(k) if u.get(k) is not None else defaults.get(k, "") for k in UserPublic.model_fields})
     return AuthResponse(user=pub, token=token)
@@ -214,10 +232,15 @@ async def reset_password(request: Request, data: ResetPasswordRequest, db=Depend
 
 
 @router.get("/me", response_model=UserPublic)
-async def me(uid: str = Depends(get_current_user_id), db=Depends(get_db)):
+async def me(request: Request, uid: str = Depends(get_current_user_id), db=Depends(get_db)):
     u = await db.users.find_one({"id": uid})
     if not u:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    # /auth/me roda a cada abertura do app → registra o aparelho (auditoria).
+    from services import dispositivo as DISP
+    _h = DISP.do_request(request)
+    if _h:
+        await DISP.registrar(db, uid, _h, "abertura", request.headers.get("user-agent") or "")
     defaults = {"crea": "", "role": "user", "plan": "mensal", "plan_status": "inactive", "plan_expires": None, "company": "", "bio": "", "company_logo": None}
     fields = {k: u.get(k) if u.get(k) is not None else defaults.get(k, "") for k in UserPublic.model_fields}
     return UserPublic(**fields)

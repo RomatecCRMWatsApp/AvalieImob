@@ -1,13 +1,26 @@
 import axios from 'axios';
+import { obterDispositivo, dispositivoAtual } from './dispositivo';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
 export const API_BASE = `${BACKEND_URL}/api`;
 
 export const api = axios.create({ baseURL: API_BASE });
 
-api.interceptors.request.use((config) => {
+// Começa a calcular o identificador do aparelho já no carregamento (leva ~50-300 ms).
+obterDispositivo();
+// Rotas em que o identificador precisa estar pronto antes do envio (cadastro,
+// login e assinaturas). Nas demais vai se já estiver calculado, sem esperar.
+const ESPERA_DISPOSITIVO = ['/auth/login', '/auth/register', '/auth/me', '/publico/'];
+
+api.interceptors.request.use(async (config) => {
   const token = localStorage.getItem('romatec_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  let disp = dispositivoAtual();
+  const url = config.url || '';
+  if (!disp && ESPERA_DISPOSITIVO.some((r) => url.includes(r))) {
+    disp = await Promise.race([obterDispositivo(), new Promise((r) => setTimeout(() => r(null), 1500))]);
+  }
+  if (disp) config.headers['X-Dispositivo-Id'] = disp;
   return config;
 });
 

@@ -30,6 +30,10 @@ def init_db():
 
 # (coleção, chaves, kwargs) — chaves no formato aceito por create_index.
 _INDICES = [
+    # Aparelhos por conta (FingerprintJS — services.dispositivo)
+    ("usuario_dispositivos", [("user_id", 1), ("dispositivo", 1)], {"unique": True}),
+    ("usuario_dispositivos", [("dispositivo", 1)], {}),
+    ("users", [("dispositivos", 1)], {}),
     # Versionamento de PTAM
     ("ptam_versions", [("ptam_id", 1), ("numero_versao", -1)], {}),
     ("ptam_versions", [("ptam_id", 1), ("tipo", 1)], {}),

@@ -5,6 +5,7 @@ import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from services.dispositivo import do_request as _disp_req
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -171,4 +172,4 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
     if not (payload or {}).get("concordo"):
         raise HTTPException(status_code=422, detail="É necessário concordar para assinar.")
     traco = (payload or {}).get("assinatura_base64") or (payload or {}).get("traco_base64") or ""
-    return await TS.assinar(db, token, traco, ip, ua)
+    return await TS.assinar(db, token, traco, ip, ua, dispositivo=_disp_req(request))

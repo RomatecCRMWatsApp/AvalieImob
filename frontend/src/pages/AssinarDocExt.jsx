@@ -241,7 +241,7 @@ export default function AssinarDocExt() {
         <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, fontSize: 13.5, lineHeight: 1.4 }}>
           <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)}
             style={{ width: 22, height: 22, marginTop: 1, flexShrink: 0, accentColor: VERDE }} />
-          <span>Declaro que li e concordo em assinar eletronicamente este documento (Lei nº 14.063/2020 · MP 2.200-2/2001). Autorizo o registro de nome, CPF, data/hora, IP e localização como evidência de autoria.</span>
+          <span>Declaro que li e concordo em assinar eletronicamente este documento (Lei nº 14.063/2020 · MP 2.200-2/2001). Autorizo o registro de nome, CPF, data/hora, IP, localização e de um identificador estimado do aparelho como evidência de autoria e para a segurança do documento.</span>
         </label>
 
         {erro && <p style={{ color: '#ff9b9b', fontSize: 13.5, marginTop: 12 }}>{erro}</p>}

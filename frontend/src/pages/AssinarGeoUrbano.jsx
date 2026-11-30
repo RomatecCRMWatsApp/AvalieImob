@@ -200,7 +200,7 @@ export default function AssinarGeoUrbano() {
 
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '12px 0', fontSize: 13, color: '#334155' }}>
             <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)} style={{ width: 20, height: 20, accentColor: GREEN }} />
-            <span>Li e concordo em assinar eletronicamente os documentos acima (MP 2.200-2/2001 · Lei 14.063/2020).</span>
+            <span>Li e concordo em assinar eletronicamente os documentos acima (MP 2.200-2/2001 · Lei 14.063/2020). Autorizo o registro de nome, CPF, data/hora, IP, localização e de um identificador estimado do aparelho como evidência de autoria e para a segurança do documento.</span>
           </label>
           {erro && <p style={{ color: '#b91c1c', fontSize: 13 }}>{erro}</p>}
           <button onClick={assinar} disabled={enviando}

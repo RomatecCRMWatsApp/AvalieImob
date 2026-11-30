@@ -6,6 +6,7 @@ import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from services.dispositivo import do_request as _disp_req
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -94,6 +95,7 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
     campos = {
         "signatarios.$.status": "assinado", "signatarios.$.assinado_em": datetime.utcnow(),
         "signatarios.$.ip": ip, "signatarios.$.user_agent": ua,
+        "signatarios.$.dispositivo_id": _disp_req(request),
         "signatarios.$.geo_lat": payload.get("geo_lat"), "signatarios.$.geo_lng": payload.get("geo_lng"),
         "signatarios.$.traco_b64": traco_b64,
         "signatarios.$.tipo_assinatura": tipo,

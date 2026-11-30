@@ -86,7 +86,9 @@ def pagina_manifestacao_testemunhas(doc: dict, testemunhas: list) -> bytes:
             if t.get("geo_lat") and t.get("geo_lng"):
                 geo = f"{t.get('geo_lat')}, {t.get('geo_lng')}"
             ua = str(t.get("user_agent") or "—")
-            disp = simpleSplit(f"Geolocalização: {geo}  ·  Dispositivo: {ua}", "Helvetica", 8, W - 2 * M)
+            _idap = str(t.get("dispositivo_id") or "")[:12]
+            disp = simpleSplit(f"Geolocalização: {geo}  ·  Dispositivo: {ua}"
+                               + (f"  ·  Identificador do aparelho (estimado): {_idap}" if _idap else ""), "Helvetica", 8, W - 2 * M)
             yy = y - 0.78 * cm
             for ln in disp[:2]:
                 c.drawString(M, yy, ln)

@@ -8,6 +8,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from services.dispositivo import do_request as _disp_req
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -102,7 +103,7 @@ async def assinar(token: str, payload: dict, request: Request, db=Depends(get_db
     ua = (request.headers.get("user-agent") or "")[:255]
     upd = {
         "status": "assinado", "assinado_em": _agora().isoformat(),
-        "ip": ip, "user_agent": ua,
+        "ip": ip, "user_agent": ua, "dispositivo_id": _disp_req(request),
         "geo_lat": p.get("geo_lat"), "geo_lng": p.get("geo_lng"),
         "traco_b64": traco_b64,
         "tipo_assinatura": tipo, "nome_assinante": nome or sig.get("nome"),

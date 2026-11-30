@@ -168,7 +168,7 @@ export default function AssinarTestemunha() {
 
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '10px 0', fontSize: 13, color: '#334155' }}>
             <input type="checkbox" checked={concordo} onChange={(e) => setConcordo(e.target.checked)} style={{ width: 20, height: 20, accentColor: GREEN }} />
-            <span>Declaro, como testemunha, que li e concordo em assinar eletronicamente este documento (MP 2.200-2/2001 · Lei 14.063/2020).</span>
+            <span>Declaro, como testemunha, que li e concordo em assinar eletronicamente este documento (MP 2.200-2/2001 · Lei 14.063/2020). Autorizo o registro de data/hora, IP e de um identificador estimado do aparelho como evidência de autoria e para a segurança do documento.</span>
           </label>
           {erro && <p style={{ color: '#b91c1c', fontSize: 13 }}>{erro}</p>}
           <button onClick={assinar} disabled={enviando}

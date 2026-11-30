@@ -130,6 +130,8 @@ async def admin_users_audit(uid: str = Depends(get_admin_user), db=Depends(get_d
         ultimo_por_uid[ev.get("user_id")] = ev  # ascendente ⇒ sobra o mais recente
 
     from services import origem_trafego as OT
+    from services import dispositivo as DISP
+    aparelhos_por_uid = await DISP.contagem_por_usuario(db)
 
     saida = []
     for u in users:
@@ -151,6 +153,9 @@ async def admin_users_audit(uid: str = Depends(get_admin_user), db=Depends(get_d
             canal_origem=origem["label"],
             canal=origem["canal"],
             em_trial=bool(u.get("trial")) and str(u.get("plan") or "") in ("", "trial"),
+            aparelhos=int(aparelhos_por_uid.get(u.get("id"), 0)),
+            trial_dispositivo_repetido=bool(u.get("trial_dispositivo_repetido")),
+            trial_dispositivo_contas=[str(x) for x in (u.get("trial_dispositivo_contas") or []) if x],
             checkout_iniciado_em=u.get("checkout_started_at"),
             ultimo_evento_pagamento=({
                 "status": ev.get("status"),
@@ -170,9 +175,11 @@ async def admin_user_timeline(
         .sort("created_at", -1).to_list(50)
     pagamentos = await db.payment_events.find({"user_id": user_id}) \
         .sort("received_at", -1).to_list(200)
+    from services import dispositivo as DISP
     return TimelineOut(
         acessos=[serialize_doc(a) for a in acessos],
         pagamentos=[serialize_doc(p) for p in pagamentos],
+        dispositivos=[serialize_doc(d) for d in await DISP.listar(db, user_id)],
     )
 
 

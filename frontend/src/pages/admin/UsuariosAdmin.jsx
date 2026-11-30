@@ -83,6 +83,7 @@ const TimelineDrawer = ({ alvo, onClose }) => {
 
   const acessos = dados?.acessos || [];
   const pagamentos = dados?.pagamentos || [];
+  const aparelhos = dados?.dispositivos || [];
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -114,6 +115,38 @@ const TimelineDrawer = ({ alvo, onClose }) => {
                 <div className="font-semibold text-gray-800 mt-0.5">{fmtDataHora(alvo.checkout_iniciado_em)}</div>
               </div>
             </div>
+
+            {alvo.trial_dispositivo_repetido && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                <strong>Alerta:</strong> o teste grátis desta conta foi pedido num aparelho que já tinha usado
+                teste em outra conta ({(alvo.trial_dispositivo_contas || []).join(', ') || '—'}). O identificador é
+                estimado — confira antes de agir; nada foi bloqueado.
+              </div>
+            )}
+
+            <section>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                Aparelhos ({aparelhos.length}) · identificador estimado
+              </h3>
+              {aparelhos.length === 0 ? (
+                <p className="text-xs text-gray-400 italic">Nenhum aparelho registrado ainda.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {aparelhos.map((a, i) => (
+                    <li key={a.dispositivo + i} className="border border-gray-200 rounded-lg p-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-gray-800">{a.dispositivo}</span>
+                        <span className="text-gray-400">{a.usos || 0} uso(s)</span>
+                      </div>
+                      <div className="text-gray-500 mt-1">
+                        1º uso {fmtDataHora(a.primeiro_uso)} · último {fmtDataHora(a.ultimo_uso)}
+                      </div>
+                      {a.user_agent && <div className="text-gray-400 mt-1 truncate" title={a.user_agent}>{a.user_agent}</div>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
             <section>
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5 mb-2">
@@ -329,6 +362,7 @@ Quantos dias?`, '7');
                 <th className="text-left py-3 px-4">Origem</th>
                 <th className="text-left py-3 px-4">Último acesso</th>
                 <th className="text-center py-3 px-2">Acessos</th>
+                <th className="text-center py-3 px-2" title="Aparelhos distintos (identificador estimado)">Aparelhos</th>
                 <th className="text-left py-3 px-4">Funil</th>
                 <th className="text-left py-3 px-4">Assinatura</th>
                 <th className="text-left py-3 px-4">Validade</th>
@@ -362,6 +396,13 @@ Quantos dias?`, '7');
                         : fmtDataHora(u.ultimo_acesso)}
                     </td>
                     <td className="py-3 px-2 text-center text-xs font-semibold text-gray-700">{u.total_acessos ?? 0}</td>
+                    <td className="py-3 px-2 text-center text-xs font-semibold text-gray-700">
+                      {u.aparelhos || 0}
+                      {u.trial_dispositivo_repetido && (
+                        <span title="Teste grátis repetido no mesmo aparelho (alerta, não bloqueia)"
+                          className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">teste repetido</span>
+                      )}
+                    </td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${fn.cls}`}>
                         {fn.label}
@@ -401,7 +442,7 @@ Quantos dias?`, '7');
                 );
               })}
               {filtrados.length === 0 && (
-                <tr><td colSpan={9} className="text-center py-10 text-gray-400">Nenhum usuário encontrado</td></tr>
+                <tr><td colSpan={10} className="text-center py-10 text-gray-400">Nenhum usuário encontrado</td></tr>
               )}
             </tbody>
           </table>

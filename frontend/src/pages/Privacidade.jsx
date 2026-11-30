@@ -85,6 +85,12 @@ export default function Privacidade() {
             </Secao>
           )}
 
+          <Secao titulo="Identificador do aparelho">
+            <p>Ao criar conta, entrar no sistema ou assinar um documento eletronicamente, calculamos um <strong>identificador estimado do aparelho</strong> a partir de características técnicas do navegador (não é foto, digital nem localização). Guardamos apenas uma versão cifrada desse identificador.</p>
+            <p>Usamos para duas finalidades: <strong>segurança</strong> (proteger a conta e evitar o uso repetido do teste grátis) e <strong>prova de autoria</strong> das assinaturas eletrônicas, junto com data/hora e IP (Lei nº 14.063/2020). Base legal: legítimo interesse e prevenção à fraude (LGPD, art. 7º, IX, e art. 11, II, g).</p>
+            <p>Como o identificador é aproximado, ele serve só como evidência e alerta: <strong>nunca bloqueia, sozinho, o seu cadastro, acesso ou assinatura</strong>. Você pode pedir informações ou a eliminação pelo formulário abaixo.</p>
+          </Secao>
+
           <Secao titulo="Cookies e medição">
             {temTrackers ? (
               <p>Ferramentas de medição só são carregadas se você permitir. <button type="button" onClick={abrirPreferencias} className="underline font-semibold" style={{ color: VERDE }}>Ver ou mudar minhas preferências</button></p>
