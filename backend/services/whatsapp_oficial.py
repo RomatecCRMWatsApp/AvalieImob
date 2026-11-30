@@ -24,6 +24,9 @@ from typing import Optional
 from urllib.parse import urlencode
 
 import httpx
+import logging
+
+logger = logging.getLogger("romatec")
 
 CAMINHO = "/api/integracoes/whatsapp-oficial"
 LIMITE_MIDIA_BYTES = 12 * 1024 * 1024  # a ponte recusa mídia acima de 12 MB
@@ -66,12 +69,57 @@ _MSG_STATUS = {
 }
 
 
+# Códigos de erro da Meta mais comuns -> explicação para o usuário.
+_META_CODIGOS = {
+    "131047": "passaram mais de 24 h desde a última mensagem do cliente; a Meta só aceita mensagem "
+              "livre dentro da janela de 24 h (peça para o cliente responder ou use um modelo aprovado)",
+    "131026": "o número não recebe mensagens (não tem WhatsApp ou bloqueou o número oficial)",
+    "131051": "tipo de mensagem não suportado",
+    "131053": "o arquivo não pôde ser enviado (formato ou tamanho)",
+    "131049": "a Meta segurou a mensagem para proteger a qualidade do número; tente mais tarde",
+    "131056": "muitas mensagens para o mesmo número em pouco tempo",
+    "131030": "o número não está na lista de teste do app da Meta",
+    "470": "passaram mais de 24 h desde a última mensagem do cliente (janela de atendimento fechada)",
+    "100": "parâmetro inválido no envio",
+}
+
+
+def _detalhe_meta(j: dict) -> str:
+    """Extrai o motivo da recusa em qualquer formato que a ponte devolver."""
+    j = j or {}
+    cand = []
+    for k in ("erro", "error", "motivo", "mensagem", "message", "detail", "detalhe"):
+        v = j.get(k)
+        if isinstance(v, dict):
+            cand.append(str(v.get("message") or v.get("error_user_msg") or v.get("title") or ""))
+            cod = v.get("code") or v.get("codigo")
+            if cod is not None:
+                cand.append(f"código {cod}")
+        elif v:
+            cand.append(str(v))
+    for k in ("codigo", "code", "metaCode", "codigoMeta"):
+        if j.get(k) is not None:
+            cand.append(f"código {j.get(k)}")
+    texto = " · ".join(c for c in cand if c)
+    for cod, expl in _META_CODIGOS.items():
+        if cod in texto:
+            return f"{expl} ({texto[:200]})" if texto else expl
+    return texto[:300]
+
+
 def _erro(status: int, j: dict) -> PonteErro:
     base = _MSG_STATUS.get(status, f"Ponte do WhatsApp oficial indisponível (HTTP {status})")
-    detalhe = (j or {}).get("erro")
-    if status == 401 or not detalhe:
+    if status == 401:
         return PonteErro(base)
-    return PonteErro(f"{base}: {str(detalhe)[:300]}")
+    detalhe = _detalhe_meta(j)
+    if not detalhe:
+        try:
+            logger.warning("Ponte WhatsApp oficial HTTP %s sem motivo legível: %s",
+                           status, json.dumps(j, ensure_ascii=False)[:500])
+        except Exception:
+            pass
+        return PonteErro(base)
+    return PonteErro(f"{base}: {detalhe}")
 
 
 def _json(r) -> dict:

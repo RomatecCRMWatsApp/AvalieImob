@@ -187,3 +187,15 @@ def test_historico_assina_caminho(ponte, mock_http):
     ts = ch["headers"]["X-Romatec-Timestamp"]
     assert ch["headers"]["X-Romatec-Signature"] == hmac.new(
         SEG.encode(), f"{ts}.{caminho}".encode(), hashlib.sha256).hexdigest()
+
+
+def test_erro_meta_traduz_janela_24h():
+    from services import whatsapp_oficial as WO
+    e = WO._erro(502, {"ok": False, "erro": {"message": "Re-engagement message", "code": 131047}})
+    assert "24 h" in str(e) and "131047" in str(e)
+
+
+def test_erro_meta_sem_motivo_mantem_base():
+    from services import whatsapp_oficial as WO
+    assert str(WO._erro(502, {"ok": False})) == "O WhatsApp (Meta) recusou a mensagem"
+    assert "segredo" in str(WO._erro(401, {"erro": "assinatura inválida"}))
