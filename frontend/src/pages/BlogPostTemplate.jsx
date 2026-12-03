@@ -8,6 +8,7 @@ import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { blogMetricasAPI } from '../lib/api';
+import { tituloPagina, SUFIXOS_BLOG } from '../lib/tituloPagina';
 
 // Clique em botão do artigo: conta só artigo + posição (anônimo).
 const rastrear = (slug, posicao) => blogMetricasAPI.evento(slug, 'clique', posicao);
@@ -17,6 +18,7 @@ const BASE = 'https://www.romatecavalieimob.com.br';
 export default function BlogPostTemplate({
   slug,
   titulo,
+  tituloSeo,
   subtitulo,
   meta,
   palavrasChave,
@@ -82,7 +84,7 @@ export default function BlogPostTemplate({
   return (
     <>
       <Helmet>
-        <title>{titulo} | Blog AvalieImob</title>
+        <title>{tituloPagina(tituloSeo || titulo, SUFIXOS_BLOG)}</title>
         <meta name="description" content={meta} />
         {palavrasChave && <meta name="keywords" content={palavrasChave} />}
         <meta name="author" content={autor} />

@@ -136,7 +136,8 @@ def test_artigos_migrados_entregam_o_texto_completo_no_html_inicial():
         a = _json.loads(f.read_text(encoding="utf-8"))
         assert a["slug"] + ".json" == f.name and a["slug"] in S.BLOG_SLUGS
         out = _html_artigo(a["slug"])
-        assert f"<title>{_h.escape(a['titulo'])} | Blog AvalieImob</title>" in out
+        t = S.titulo_pagina(a.get("tituloSeo") or a["titulo"], S.SUFIXOS_BLOG)
+        assert f"<title>{_h.escape(t)}</title>" in out and len(t) <= S.LIMITE_TITULO
         assert out.count("<h1>") == 1 and _h.escape(a["titulo"]) in out
         assert f'href="https://www.romatecavalieimob.com.br/blog/{a["slug"]}"' in out
         textos = []
@@ -180,7 +181,8 @@ def test_paginas_de_servico_entregam_o_texto_completo_no_html_inicial():
         sv = _json.loads(f.read_text(encoding="utf-8"))
         assert sv["slug"] == slug
         out = S.montar_html(INDEX, "/" + slug)
-        assert f"<title>{_h.escape(sv['titulo'])} | AvalieImob - RomaTec</title>" in out
+        t = S.titulo_pagina(sv["titulo"], S.SUFIXOS_SERVICO)
+        assert f"<title>{_h.escape(t)}</title>" in out and len(t) <= S.LIMITE_TITULO
         assert out.count("<h1>") == 1
         textos = [sv["titulo"], sv["subtitulo"], sv["hero"], sv["ctaTitulo"], sv["ctaTexto"]]
         textos += sv["intro"] + sv["publicoAlvo"]
@@ -210,3 +212,59 @@ def test_index_html_sem_faq_invisivel_e_sem_promessa_de_conformidade_total():
     """Perguntas frequentes só vão em dados estruturados quando aparecem na página."""
     assert '"FAQPage"' not in INDEX
     assert "partes 1 a 7" not in INDEX
+
+
+def test_regra_do_titulo_igual_no_react():
+    """lib/tituloPagina.js e seo_html.titulo_pagina: mesmo limite e mesmos sufixos."""
+    js = (RAIZ / "frontend/src/lib/tituloPagina.js").read_text(encoding="utf-8")
+    assert f"LIMITE_TITULO = {S.LIMITE_TITULO};" in js
+    for suf in S.SUFIXOS_BLOG + S.SUFIXOS_SERVICO:
+        assert f"'{suf}'" in js
+    assert S.titulo_pagina("x" * 70, S.SUFIXOS_BLOG) == "x" * 70
+    assert S.titulo_pagina("Curto", S.SUFIXOS_BLOG) == "Curto | Blog AvalieImob"
+
+
+def test_paginas_indexaveis_tem_titulo_curto():
+    for p in list(S.PAGINAS):
+        html = S.montar_html(INDEX, p)
+        t = re.search(r"<title[^>]*>(.*?)</title>", html, re.S).group(1)
+        assert len(_unescape(t)) <= S.LIMITE_TITULO, (p, t)
+
+
+def _unescape(s):
+    import html as _h
+    return _h.unescape(s)
+
+
+def test_hreflang_aponta_para_a_propria_pagina():
+    for p in ("/", "/ptam", "/planos", "/blog/como-fazer-ptam-passo-a-passo-nbr-14653"):
+        html = S.montar_html(INDEX, p)
+        url = S.BASE + p
+        assert f'hreflang="pt-BR" href="{url}"' in html, p
+        assert f'hreflang="x-default" href="{url}"' in html, p
+    assert "hreflang=" not in S.montar_html(INDEX, "/login")
+    assert "hreflang=" not in S.montar_html(INDEX, "/nao-existe")
+
+
+def test_nenhum_artigo_nem_privacidade_fica_orfao():
+    """Todo artigo e /privacidade recebem link no HTML inicial de outra página."""
+    alvos = {f"/blog/{s}" for s in S.BLOG_SLUGS} | {"/privacidade"}
+    origem = ["/", "/blog"] + [f"/blog/{s}" for s in S.BLOG_SLUGS]
+    recebidos = set()
+    for p in origem:
+        html = S.montar_html(INDEX, p)
+        root = html[html.index('<div id="root">'):]
+        recebidos |= {h for h in re.findall(r'<a href="([^"]+)"', root) if h != p}
+    assert alvos <= recebidos, alvos - recebidos
+    blog = S.montar_html(INDEX, "/blog")
+    assert all(f'href="/blog/{s}"' in blog for s in S.BLOG_SLUGS)
+
+
+def test_paginas_curtas_ganham_texto():
+    for p in ("/", "/quanto-vale-meu-imovel", "/planos", "/blog", "/cadastro"):
+        html = S.montar_html(INDEX, p)
+        root = html[html.index('<div id="root">'):]
+        palavras = len(re.sub(r"<[^>]+>", " ", root).split())
+        assert palavras >= 100, (p, palavras)
+    planos = S.montar_html(INDEX, "/planos")
+    assert "R$ 189,90" in planos and "R$ 1.199,00" in planos

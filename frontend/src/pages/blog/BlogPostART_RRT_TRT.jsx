@@ -10,6 +10,7 @@ export default function BlogPostART_RRT_TRT() {
     <BlogPostTemplate
       slug={artigo.slug}
       titulo={artigo.titulo}
+      tituloSeo={artigo.tituloSeo}
       subtitulo={artigo.subtitulo}
       meta={artigo.meta}
       palavrasChave={artigo.palavrasChave}

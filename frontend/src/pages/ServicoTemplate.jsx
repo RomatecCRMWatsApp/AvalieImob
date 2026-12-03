@@ -7,6 +7,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
+import { tituloPagina, SUFIXOS_SERVICO } from '../lib/tituloPagina';
 
 const BASE = 'https://www.romatecavalieimob.com.br';
 
@@ -76,7 +77,7 @@ export default function ServicoTemplate({
   return (
     <>
       <Helmet>
-        <title>{titulo} | AvalieImob - RomaTec</title>
+        <title>{tituloPagina(titulo, SUFIXOS_SERVICO)}</title>
         <meta name="description" content={meta} />
         {palavrasChave && <meta name="keywords" content={palavrasChave} />}
         <link rel="canonical" href={url} />

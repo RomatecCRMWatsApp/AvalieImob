@@ -2,6 +2,20 @@
   "_leia_me": "Notas de atualizacao que viram o AVISO no sistema. Regra: a cada release, ANTES do commit, acrescente a entrada no topo de 'releases' (ver CLAUDE.md, passo 7). Itens com publico='interno' (painel administrativo ou ajuste tecnico) NAO geram aviso para ninguem - ficam so registrados aqui. Tipos: novo | melhoria | correcao. Escreva o texto COM ACENTOS: ele vai direto para a tela do cliente.",
   "releases": [
     {
+      "versao": "1.4.1609",
+      "build": 1609,
+      "data": "2026-12-03",
+      "titulo": "SEO do site: títulos, links internos e texto inicial",
+      "itens": [
+        {
+          "modulo": "Site e blog",
+          "tipo": "melhoria",
+          "publico": "interno",
+          "texto": "Títulos das páginas até 65 caracteres, hreflang apontando para a própria página, todos os artigos e a página de privacidade com link interno, e mais texto no HTML inicial da home, calculadora, planos, blog e cadastro."
+        }
+      ]
+    },
+    {
       "versao": "1.4.1606",
       "build": 1606,
       "data": "2026-11-30",

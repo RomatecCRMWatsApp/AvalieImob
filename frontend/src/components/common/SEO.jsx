@@ -15,7 +15,7 @@ import { Helmet } from 'react-helmet-async';
 
 const BASE_URL = 'https://www.romatecavalieimob.com.br';
 const DEFAULT_IMAGE = `${BASE_URL}/brand/banner.png`;
-const DEFAULT_TITLE = 'AvalieImob — Software de PTAM e Avaliação Imobiliária Online | NBR 14.653';
+const DEFAULT_TITLE = 'Software de PTAM e Avaliação Imobiliária | AvalieImob';
 const DEFAULT_DESC = 'Sistema online de avaliação imobiliária. PTAM, Laudo Técnico, TVI, Avaliação de Garantias e Rural. Conforme NBR 14.653. Teste grátis.';
 
 export default function SEO({
